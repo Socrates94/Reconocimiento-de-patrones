@@ -2,17 +2,17 @@ import cv2
 import os
 from pathlib import Path
 
+# configuracion de las rutas 
 def setup_directories():
     
-    """Configura las rutas relativas del proyecto."""
     base_dir = Path(__file__).resolve().parent.parent
     raw_dir = base_dir / 'data' / '1_raw_images'
     out_dir = base_dir / 'data' / '2_preprocessed'
     return raw_dir, out_dir
 
+# aplica el pipeline del preprocesamiento de los biometricos
 def preprocess_image(image_path, output_path):
     
-    """Aplica el pipeline de preprocesamiento del artículo a una imagen."""
     # 0. Cargar la imagen en escala de grises (necesario para CLAHE y biometría)
     img = cv2.imread(str(image_path), cv2.IMREAD_GRAYSCALE)
     if img is None:
