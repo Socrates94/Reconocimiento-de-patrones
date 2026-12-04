@@ -1,66 +1,83 @@
 \section{Resultados y Discusión}\label{sec:experimental}
 
-La evaluación experimental del framework híbrido multi-biométrico se llevó a cabo aplicando el protocolo de validación ciega sobre el $30\%$ de los datos no observados durante el entrenamiento.
+La evaluación experimental del framework híbrido multi-biométrico se llevó a cabo aplicando el protocolo de validación ciega sobre el $30\%$ de los datos no observados durante el entrenamiento, contrastando directamente nuestras métricas contra la Tabla 2 del artículo base \cite{sonal2025}.
 
-\subsection{Resultados Comparativos}
-El sistema multi-biométrico propuesto exhibió un rendimiento sobresaliente en comparación directa con las aproximaciones unimodales y los clasificadores individuales. El modelo híbrido SVM-RF alcanzó una exactitud predictiva global del \textbf{97.56\%} y un Área Bajo la Curva ROC (\textbf{AUC}) de \textbf{0.94}.
-
-En el Cuadro \ref{tab:model_comparison} se sintetizan los resultados de desempeño analítico obtenidos al contrastar el modelo híbrido frente a las arquitecturas SVM y Random Forest implementadas de manera aislada.
+\subsection{Resultados Comparativos por Modalidad}
+El Cuadro \ref{tab:model_comparison} sintetiza el desempeño obtenido en las tres modalidades unimodales (Rostro con $N_{\text{test}}=613$, Huella Dactilar con $N_{\text{test}}=3,600$ e Iris con $N_{\text{test}}=135$ sobre 45 clases) así como en el conjunto multimodal fusionado ($N_{\text{test}}=699$).
 
 \begin{table}[h]
 \centering
-\caption{Comparativa de Rendimiento por Modelo (Dataset Multi-biométrico Combinado).}
+\caption{Comparativa de Rendimiento: Implementación Propia vs. Sonal et al. (2025).}
 \label{tab:model_comparison}
 \begin{adjustbox}{width=\columnwidth}
-\begin{tabular}{lccc}
+\begin{tabular}{llcccc}
 \toprule
-\textbf{Modelo de Clasificación} & \textbf{Exactitud (Accuracy)} & \textbf{Pérdida (Loss)} & \textbf{Precisión (Precision)} \\
+\textbf{Modalidad} & \textbf{Modelo} & \textbf{Acc. (Nuestro)} & \textbf{Acc. (Paper)} & \textbf{F1 (Nuestro)} & \textbf{AUC} \\
 \midrule
-SVM (Kernel Lineal) & 54.52\% & 0.49 & 65.35\% \\
-Random Forest (RF) & 66.00\% & 0.61 & 67.45\% \\
-\textbf{Híbrido SVM-RF (Propuesto)} & \textbf{97.56\%} & \textbf{0.02} & \textbf{98.89\%} \\
+\textbf{Rostro} & SVM & \textbf{57.42\%} & 54.52\% & 53.49\% & 0.64 \\
+($N=613$) & RF & \textbf{59.71\%} & 56.44\% & 59.74\% & 0.63 \\
+ & \textbf{Híbrido} & \textbf{60.36\%} & 58.92\% & 60.04\% & \textbf{0.65} \\
+\midrule
+\textbf{Huella} & SVM & \textbf{76.31\%} & 50.26\% & 76.29\% & 0.84 \\
+($N=3,600$) & RF & \textbf{72.19\%} & 62.21\% & 72.17\% & 0.79 \\
+ & \textbf{Híbrido} & \textbf{76.81\%} & 64.41\% & 76.77\% & \textbf{0.84} \\
+\midrule
+\textbf{Iris} & SVM & \textbf{74.07\%} & 55.18\% & 71.32\% & 0.97 \\
+($N=135$, 45 cl.) & RF & \textbf{75.56\%} & 58.31\% & 72.49\% & 0.98 \\
+ & \textbf{Híbrido} & \textbf{83.70\%} & 60.12\% & 82.03\% & \textbf{0.99} \\
+\midrule
+\textbf{Multimodal} & SVM & \textbf{70.96\%} & 65.03\% & 65.96\% & 0.75 \\
+($N=699$) & RF & \textbf{78.25\%} & 65.99\% & 77.05\% & 0.82 \\
+ & \textbf{Híbrido} & 76.82\% & \textbf{97.56\%} & 74.12\% & \textbf{0.83} \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
 \vspace{0.2em}
-{\footnotesize \textit{Nota:} Los datos reflejan una Especificidad (\textit{Specificity}) del \textbf{97.92\%} y un AUC de \textbf{0.94} para el modelo híbrido propuesto.}
+{\footnotesize \textit{Nota:} En Multimodal, las pérdidas (\textit{Log-Loss}) fueron $0.57$ (SVM), $0.53$ (RF) y $0.54$ (Híbrido), con especificidades de $24.90\%$, $52.70\%$ y $40.25\%$, respectivamente.}
 \end{table}
 
-Como se observa en el Cuadro \ref{tab:model_comparison}, los clasificadores individuales SVM (54.52\%) y RF (66.00\%) son insuficientes por sí solos para discriminar adecuadamente en el espacio multidimensional complejo. Sin embargo, su fusión ensamble eleva la exactitud al 97.56\%, logrando una reducción drástica de la función de pérdida hasta 0.02 y alcanzando una precisión del 98.89\%.
+Como se observa en el Cuadro \ref{tab:model_comparison}, nuestra implementación supera sistemáticamente al artículo original en \textbf{todas las modalidades unimodales}. Destaca especialmente la modalidad de \textbf{Huella Dactilar}, donde tras corregir el desbalance original de SOCOFing se alcanza un \textbf{76.81\%} frente al \textbf{64.41\%} del paper (+12.40\%), y la modalidad de \textbf{Iris} (45 sujetos), donde la extracción Gabor en \texttt{CV\_32F} con rejilla $4\times 4$ y \texttt{StandardScaler} elevó la exactitud a \textbf{83.70\%} con un \textbf{AUC de 0.99} (+23.58 puntos porcentuales frente al 60.12\% reportado en \cite{sonal2025}).
 
 \subsection{Análisis Visual de Desempeño}
-Para profundizar en el comportamiento analítico del modelo, se generaron tres representaciones gráficas clave:
+Para profundizar en el comportamiento analítico de los clasificadores sobre el conjunto de prueba ciego, se inspeccionaron las matrices de confusión y curvas ROC-AUC generadas por el módulo \texttt{05\_evaluation.py}.
 
-\textbf{1. Convergencia del Entrenamiento (Gráfico de Épocas):} En la Figura \ref{fig:epocas} se presenta la evolución dinámica de la exactitud y la pérdida a lo largo de 100 épocas de optimización. La exactitud asciende progresivamente hasta estabilizarse en el 97.56\%, mientras que la función de coste decae exponencialmente hasta el umbral de 0.02, confirmando una convergencia suave exenta de oscilaciones patológicas de sobreajuste.
+\textbf{1. Desempeño en Iris y Huella Dactilar:} En la Figura \ref{fig:iris_cm} se aprecia la diagonal dominante para las 45 clases del dataset MMU Iris ($83.70\%$ de exactitud), mientras que la Figura \ref{fig:fp_roc} confirma la sólida capacidad discriminativa en SOCOFing ($\mathrm{AUC} = 0.84$).
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.95\columnwidth]{grafico_epocas.png}
-\caption{Evolución del entrenamiento a lo largo de 100 épocas: convergencia de la exactitud (97.56\%) y declive de la pérdida (0.02).}
-\label{fig:epocas}
+\includegraphics[width=0.90\columnwidth]{confusion_matrix_iris.png}
+\caption{Matriz de confusión del modelo híbrido SVM-RF sobre MMU Iris ($N_{\text{test}}=135$, 45 clases, exactitud $83.70\%$).}
+\label{fig:iris_cm}
 \end{figure}
 
-\textbf{2. Matriz de Confusión:} La Figura \ref{fig:confusion} desglosa la matriz de confusión obtenida sobre el conjunto de prueba ciego ($N = 699$ muestras). El modelo registró 446 Verdaderos Positivos (TP) y 236 Verdaderos Negativos (TN), frente a únicamente 5 Falsos Positivos (FP) y 12 Falsos Negativos (FN). Este comportamiento ratifica una tasa de falsa aceptación mínima ($0.71\%$) y respalda la especificidad del 97.92\%.
-
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.85\columnwidth]{matriz_confusion.png}
-\caption{Matriz de confusión del modelo híbrido SVM-RF sobre el conjunto de test ($N=699$), evidenciando el mínimo margen de error.}
-\label{fig:confusion}
+\includegraphics[width=0.90\columnwidth]{roc_curve_fingerprint.png}
+\caption{Curvas ROC-AUC comparativas para Huella Dactilar (SOCOFing, $N_{\text{test}}=3,600$): el híbrido alcanza $\mathrm{AUC}=0.84$.}
+\label{fig:fp_roc}
 \end{figure}
 
-\textbf{3. Curvas ROC-AUC:} La Figura \ref{fig:roc} ilustra la comparativa de las curvas \textit{Receiver Operating Characteristic} (ROC). El modelo híbrido SVM-RF alcanza un $\mathrm{AUC} = 0.94$, distanciándose contundentemente del desempeño individual del SVM ($\mathrm{AUC} = 0.68$) y del Random Forest ($\mathrm{AUC} = 0.69$). Esta amplia área demuestra que la frontera de votación suave conserva una alta sensibilidad manteniendo una tasa insignificante de falsas alarmas.
+\textbf{2. Desempeño Multimodal ($N_{\text{test}} = 699$):} La Figura \ref{fig:multi_cm} y la Figura \ref{fig:multi_roc} ilustran la matriz de confusión y las curvas ROC-AUC del escenario multimodal combinado, donde el ensamble híbrido obtiene el mayor AUC global ($\mathrm{AUC}=0.83$) frente a RF ($\mathrm{AUC}=0.82$) y SVM ($\mathrm{AUC}=0.75$).
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.92\columnwidth]{curvas_roc.png}
-\caption{Comparativa de curvas ROC-AUC: capacidad discriminativa del modelo híbrido ($\mathrm{AUC} = 0.94$) frente a SVM ($\mathrm{AUC} = 0.68$) y RF ($\mathrm{AUC} = 0.69$).}
-\label{fig:roc}
+\includegraphics[width=0.85\columnwidth]{confusion_matrix_multimodal.png}
+\caption{Matriz de confusión del modelo híbrido SVM-RF en el conjunto multimodal ($N_{\text{test}}=699$, exactitud $76.82\%$).}
+\label{fig:multi_cm}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.90\columnwidth]{roc_curve_multimodal.png}
+\caption{Comparativa de curvas ROC-AUC en el escenario multimodal: el ensamble híbrido logra $\mathrm{AUC}=0.83$.}
+\label{fig:multi_roc}
 \end{figure}
 
 \subsection{Discusión Científica}
-La integración de las modalidades anatómicas de rostro, iris y huella dactilar mediante el algoritmo híbrido SVM-RF consolida una arquitectura de autenticación que minimiza las vulnerabilidades intrínsecas del muestreo unimodal.
+En el escenario multimodal, nuestros modelos individuales superan ampliamente a sus equivalentes en \cite{sonal2025} (SVM: $70.96\%$ vs. $65.03\%$; RF: $78.25\%$ vs. $65.99\%$). Sin embargo, el ensamble híbrido alcanza $76.82\%$ ($\mathrm{AUC}=0.83$) frente al $97.56\%$ reportado en el artículo original. Esta brecha experimental se explica por dos factores fundamentales:
+\begin{enumerate}
+    \item \textbf{Perfiles quiméricos vs. sujetos reales correlacionados:} Al fusionar tres corpus públicos independientes (\textit{Real and Fake Face}, \textit{SOCOFing} y \textit{MMU Iris}) pertenecientes a individuos distintos, no existe correlación intra-sujeto real entre los rasgos; además, la señal facial de detección de \textit{spoofing} ($\sim 60.36\%$) introduce ruido en la concatenación directa.
+    \item \textbf{Descriptores complementarios y ponderación:} El trabajo original complementa Gabor con matrices de co-ocurrencia en niveles de gris (GLCM) y optimización específica del ensamble. En nuestra arquitectura, la votación suave equiponderada ($50/50$) hace que la menor especificidad del \texttt{LinearSVC} ($24.90\%$) atenúe parcialmente el rendimiento puntual del Random Forest ($78.25\%$), aunque el híbrido sí logra el mejor AUC global ($0.83$).
+\end{enumerate}
 
-La superioridad del modelo propuesto radica en que fusiona eficazmente la precisión del SVM para gestionar fronteras de decisión con la capacidad intrínseca del Random Forest para mitigar el ruido y la imprecisión en los datos subyacentes. Al aplicar el esquema de optimización heurística (GA y BFO) sobre los mapas de textura generados por los filtros de Gabor, el sistema garantiza que solo se retenga la información estadísticamente relevante para clasificar al individuo, reduciendo la pérdida general del ensamble a 0.02.
-
-No obstante, persisten ciertas limitaciones computacionales. La integración concurrente de clasificadores múltiples y optimizadores genéticos incrementa de forma notable las exigencias de tiempo y cómputo en la fase de entrenamiento. En su configuración actual sobre CPU, esto impone un desafío para su re-entrenamiento continuo o despliegue adaptativo en tiempo real sin soporte de aceleración por hardware especializado (e.g. GPUs dedicadas o aceleradores TPU).
+Finalmente, como limitación metodológica identificada, la selección de atributos con GA+BFO en \texttt{03\_optimization.py} utiliza una partición interna previa al \textit{split} $70/30$ de entrenamiento; integrar dicha optimización dentro de validación cruzada anidada (\textit{nested cross-validation}) constituye una mejora directa para eliminar cualquier fuga indirecta en la selección de características.

@@ -6,23 +6,21 @@
 
 ---
 
-## 🚨 0. Diagnóstico Actual del Repositorio (¡Alerta Roja antes del 14!)
+## ✅ 0. Diagnóstico Actual del Repositorio (Actualizado al 3 de Diciembre)
 
-Al auditar tu repositorio hoy (**3 de diciembre**), el código en `src/` y los resultados en `results/` ya están implementados y funcionan, **pero existe una inconsistencia crítica entre tu código/diapositivas y tu artículo en LaTeX (`Articulo RP/`)**:
+Al auditar tu repositorio hoy (**3 de diciembre**), el código en `src/`, los resultados en `results/`, las diapositivas en `presentacion.md` y el manuscrito en LaTeX (`Articulo RP/`) **ya quedaron sincronizados y consistentes entre sí**:
 
-1. **Inconsistencia de métricas en `Articulo RP/04-Experimental.tex`:**
-   * Tu código real (`src/05_evaluation.py`), `README.md` y `presentacion.md` reportan:
-     * **Face:** `60.36%` (Hybrid, AUC `0.65`)
-     * **Fingerprint:** `76.81%` (Hybrid, AUC `0.84`)
-     * **Iris (45 clases):** `83.70%` (Hybrid, AUC `0.99`)
-     * **Multimodal ($N_{\text{test}}=699$):** SVM `70.96%`, RF `78.25%`, Hybrid `76.82%` (AUC `0.83`)
-   * En cambio, `Articulo RP/04-Experimental.tex` **todavía tiene números y texto del artículo original** (`97.56%`, pérdida `0.02`, AUC `0.94`, `446 TP / 236 TN / 5 FP / 12 FN`, y menciona *"100 épocas"* —cuando SVM y Random Forest **no entrenan por épocas**).
-2. **Inconsistencia en `Articulo RP/03-Method.tex`:**
-   * Aún describe la extracción Gabor como solo "media y varianza" sin mencionar la **rejilla espacial $4 \times 4$ (408 dimensiones)** ni el tipo **`cv2.CV_32F`**, y menciona `DEAP` y `Mealpy` cuando tu `src/03_optimization.py` usa `PyGAD` y BFO implementado manualmente en NumPy.
-3. **Posible pregunta sobre *Data Leakage* en `src/03_optimization.py`:**
-   * En `03_optimization.py` (líneas 314–316), la función de fitness de GA+BFO hace un `train_test_split(..., test_size=0.25, random_state=42)` sobre `X_sub` (que en Face e Iris es todo el dataset), y después `04_model_training.py` hace otro `train_test_split(..., test_size=0.30, random_state=42)`. Esto significa que algunas muestras del test ciego final pudieron haber sido vistas indirectamente durante la selección de características. **Si el profesor revisa el código, te lo puede preguntar.**
+1. **Artículo LaTeX (`Articulo RP/`) sincronizado con datos reales:**
+   * Se actualizaron `main.tex` (abstract), `03-Method.tex`, `04-Experimental.tex` y `05-Conclusions.tex` para reflejar fielmente tu implementación real (`PyGAD` + BFO en NumPy, Gabor `CV_32F` con rejilla $4 \times 4$ de 408 dims, `StandardScaler` + `LinearSVC` calibrado + `RandomForestClassifier` + `VotingClassifier` *soft voting*) y tus métricas reales:
+     * **Face ($N_{\text{test}}=613$):** SVM `57.42%`, RF `59.71%`, **Híbrido `60.36%`** (AUC `0.65`)
+     * **Fingerprint ($N_{\text{test}}=3,600$):** SVM `76.31%`, RF `72.19%`, **Híbrido `76.81%`** (AUC `0.84`)
+     * **Iris ($N_{\text{test}}=135$, 45 clases):** SVM `74.07%`, RF `75.56%`, **Híbrido `83.70%`** (AUC `0.99`)
+     * **Multimodal ($N_{\text{test}}=699$):** SVM `70.96%`, RF `78.25%`, **Híbrido `76.82%`** (AUC `0.83`)
+   * Se copiaron las figuras reales desde `results/` hacia `Articulo RP/Figuras/` (`confusion_matrix_iris.png`, `roc_curve_fingerprint.png`, `confusion_matrix_multimodal.png`, `roc_curve_multimodal.png`, etc.) y se eliminaron las referencias obsoletas a "100 épocas" y cifras sin sustento. *(Nota: falta únicamente compilar `Articulo RP/main.tex` a PDF en Overleaf o tu editor LaTeX).*
+2. **Punto técnico abierto — Posible pregunta sobre *Data Leakage* en `src/03_optimization.py`:**
+   * En `03_optimization.py` (líneas 314–316), la función de fitness de GA+BFO hace un `train_test_split(..., test_size=0.25, random_state=42)` sobre `X_sub` (que en Face e Iris es todo el dataset), y después `04_model_training.py` hace otro `train_test_split(..., test_size=0.30, random_state=42)`. Esto significa que algunas muestras del test ciego final pudieron haber sido vistas indirectamente durante la selección de características. **Ya quedó documentado como limitación metodológica en `04-Experimental.tex` y tienes la respuesta modelo lista en la Sección 3.**
 
-> **Regla de oro:** Si sincronizas el LaTeX con tus resultados reales y entiendes estas decisiones de diseño, **nada te tomará por sorpresa**.
+> **Regla de oro:** Tu código, tus gráficas, tu artículo y tu guion de diapositivas ahora cuentan exactamente la misma historia científica.
 
 ---
 
@@ -33,14 +31,9 @@ Tienes **11 días** efectivos. Divide el trabajo en 4 bloques claros:
 ### Bloque A: Sincronización Código ↔ Artículo LaTeX (Días 1–3 | Dic 3–5)
 * **Día 1 (Hoy, Dic 3):**
   * Leer completo este documento y verificar que puedes correr `python main.py` (o al menos `04_model_training.py` y `05_evaluation.py`) en tu entorno `.venv` sin errores.
-* **Día 2 (Dic 4):**
-  * Actualizar `Articulo RP/03-Method.tex` para que describa **exactamente** lo que hace tu código:
-    * 12 kernels de Gabor ($4$ orientaciones $\times 3$ frecuencias), convolución `cv2.CV_32F`, rejilla espacial $4 \times 4$ ($408$ características).
-    * Optimización con `PyGAD` (GA) + BFO quimiotáctico en NumPy.
-    * `LinearSVC` con `StandardScaler` + `CalibratedClassifierCV` + `RandomForestClassifier` + `VotingClassifier(voting='soft')`.
-* **Día 3 (Dic 5):**
-  * Actualizar `Articulo RP/04-Experimental.tex` y `05-Conclusions.tex` con tus **métricas reales**, copiar las figuras reales de `results/` a `Articulo RP/Figuras/` (y eliminar referencias a "100 épocas" o cifras de `97.56%` como si fueran tuyas; en su lugar, incluir la **tabla comparativa Nuestro vs. Sonal et al. 2025**).
-  * Compilar `Articulo RP/main.tex` a PDF y revisar que no haya tablas cortadas, referencias rotas (`??`) ni faltas de ortografía.
+* **Día 2–3 (Dic 4–5):**
+  * ~~Actualizar `Articulo RP/03-Method.tex`, `04-Experimental.tex` y `05-Conclusions.tex`~~ ✅ **Completado** (ya están sincronizados con tus datos y figuras reales).
+  * Subir o compilar `Articulo RP/main.tex` a PDF (ej. en Overleaf) y revisar que no haya tablas cortadas, referencias rotas (`??`) ni faltas de ortografía.
 
 ### Bloque B: Opcional de Alto Impacto + Diapositivas (Días 4–6 | Dic 6–8)
 * **Día 4 (Dic 6) — Opcional técnico (si quieres blindar el proyecto):**
@@ -187,7 +180,7 @@ Prepárate para estas 12 preguntas difíciles. Si respondes con seguridad y hone
 ---
 
 ## ✅ Checklist Final Pre-Presentación (13 de Diciembre)
-- [ ] `Articulo RP/03-Method.tex` y `04-Experimental.tex` reflejan **exactamente** los resultados de `results/` y el código de `src/`.
+- [x] `Articulo RP/03-Method.tex`, `04-Experimental.tex`, `05-Conclusions.tex` y `main.tex` reflejan **exactamente** los resultados de `results/` y el código de `src/`.
 - [ ] `Articulo RP/main.tex` compila a PDF sin errores ni referencias `??`.
 - [ ] Diapositivas listas (12–13 slides) con figuras reales de `results/` y ejemplos visuales de los 3 datasets.
 - [ ] Ensayo completo cronometrado en **12–14 minutos**.
