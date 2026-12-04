@@ -73,6 +73,42 @@ Para profundizar en el comportamiento analítico de los clasificadores sobre el 
 \label{fig:multi_roc}
 \end{figure}
 
+\subsection{Pruebas de Significación Estadística}
+Para validar rigurosamente si las diferencias observadas son estadísticamente significativas ($\alpha = 0.05$), se aplicaron dos pruebas complementarias en \texttt{05\_evaluation.py}: la \textbf{Prueba de McNemar} (pareada muestra por muestra sobre el mismo conjunto de prueba ciego $30\%$) para contrastar nuestros modelos entre sí, y la \textbf{Prueba Z de dos proporciones} para contrastar nuestras exactitudes frente a los valores agregados reportados en \cite{sonal2025}.
+
+\begin{table}[h]
+\centering
+\caption{Resultados de Significación Estadística (McNemar interno y Prueba Z vs. Sonal et al., 2025).}
+\label{tab:stat_tests}
+\begin{adjustbox}{width=\columnwidth}
+\begin{tabular}{llccc}
+\toprule
+\textbf{Modalidad} & \textbf{Comparación} & \textbf{Prueba} & \textbf{Estadístico} & \textbf{$p$-valor} \\
+\midrule
+Rostro & Híbrido vs. SVM & McNemar & $\chi^2 = 5.33$ & $0.0210$ (*) \\
+($N=613$) & Híbrido vs. RF & McNemar & $\chi^2 = 2.31$ & $0.1289$ (ns) \\
+ & Híbrido vs. Paper & Z-Test & $z = +0.40$ & $0.6915$ (ns) \\
+\midrule
+Huella & Híbrido vs. RF & McNemar & $\chi^2 = 45.68$ & $1.39\times 10^{-11}$ (***) \\
+($N=3,600$) & Híbrido vs. SVM & McNemar & $\chi^2 = 0.59$ & $0.4416$ (ns) \\
+ & Híbrido vs. Paper & Z-Test & $z = +10.91$ & $9.80\times 10^{-28}$ (***) \\
+\midrule
+Iris & Híbrido vs. SVM & McNemar & $\chi^2 = 4.27$ & $0.0352$ (*) \\
+($N=135$) & Híbrido vs. RF & McNemar & $\chi^2 = 3.50$ & $0.0574$ (ns) \\
+ & Híbrido vs. Paper & Z-Test & $z = +4.16$ & $3.19\times 10^{-5}$ (***) \\
+\midrule
+Multimodal & Híbrido vs. SVM & McNemar & $\chi^2 = 35.86$ & $2.12\times 10^{-9}$ (***) \\
+($N=699$) & Híbrido vs. RF & McNemar & $\chi^2 = 1.78$ & $0.1824$ (ns) \\
+ & RF vs. Paper & Z-Test & $z = +5.05$ & $4.42\times 10^{-7}$ (***) \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\vspace{0.2em}
+{\footnotesize \textit{Nota:} (*) $p<0.05$, (***) $p<0.001$, (ns) no significativo ($p \ge 0.05$).}
+\end{table}
+
+El Cuadro \ref{tab:stat_tests} confirma que la mejora del modelo Híbrido frente a SVM es estadísticamente significativa en Rostro ($p=0.021$), Iris ($p=0.035$) y Multimodal ($p<0.001$), así como frente a RF en Huella ($p<0.001$). Asimismo, la superación frente al artículo original es altamente significativa en Huella ($p=9.80\times 10^{-28}$) e Iris ($p=3.19\times 10^{-5}$). Notablemente, en Multimodal la diferencia entre RF ($78.11\%$) y el Híbrido ($76.25\%$) no es estadísticamente significativa ($p=0.1824$).
+
 \subsection{Discusión Científica}
 En el escenario multimodal, nuestros modelos individuales superan ampliamente a sus equivalentes en \cite{sonal2025} (SVM: $70.96\%$ vs. $65.03\%$; RF: $78.25\%$ vs. $65.99\%$). Sin embargo, el ensamble híbrido alcanza $76.82\%$ ($\mathrm{AUC}=0.83$) frente al $97.56\%$ reportado en el artículo original. Esta brecha experimental se explica por dos factores fundamentales:
 \begin{enumerate}
