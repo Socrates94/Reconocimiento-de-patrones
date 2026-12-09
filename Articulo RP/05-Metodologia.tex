@@ -1,0 +1,49 @@
+\section{Metodología}\label{sec:metodologia}
+
+\subsection{Datos y tareas}
+Se utilizaron tres colecciones públicas obtenidas de Kaggle: SOCOFing para huellas dactilares \cite{shehu2018socofing,socofing}, MMU Iris \cite{mmuiris} y 140k Real and Fake Faces \cite{realfakefaces}. Los conteos de la Tabla \ref{tab:datasets} corresponden a las muestras procesadas por esta implementación, no al tamaño completo anunciado por los repositorios. Además, cada colección define clases diferentes, por lo que sus tareas de clasificación no son equivalentes.
+
+\begin{table}[htbp]
+\centering
+\caption{Colecciones y tareas evaluadas.}
+\label{tab:datasets}
+\small
+\begin{adjustbox}{max width=\columnwidth}
+\begin{tabular}{lrrl}
+\toprule
+Modalidad & $N$ & Clases & Tarea \\
+\midrule
+Rostro & 2\,041 & 2 & Real / falso \\
+Huella & 12\,000 & 2 & Genuina / alterada \\
+Iris & 450 & 45 & Identificación \\
+Multimodal sintética & 2\,330 & 2 & Genuino / impostor \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\noindent\textbf{SOCOFing: huellas dactilares.}
+El conjunto original contiene 6\,000 imágenes de huellas correspondientes a 600 personas; la distribución de Kaggle también incluye 49\,270 versiones alteradas sintéticamente mediante obliteración, rotación central y cortes en Z, con distintos niveles de alteración \cite{shehu2018socofing,socofing}. Las imágenes originales se distribuyen en formato BMP y con resolución de $96\times103$ píxeles. Entre los metadatos se encuentran sujeto, género, mano y dedo; las capturas se asocian con los sensores Hamster Plus y SecuGen SDU03P. En este proyecto no se clasifica la identidad ni esos atributos demográficos: se usan las carpetas \texttt{Real} y \texttt{Altered} para una tarea binaria de huella genuina frente a alterada. El cargador selecciona y balancea 6\,000 muestras de cada clase, para un total de 12\,000.
+
+\noindent\textbf{MMU Iris: imágenes del iris.}
+La ficha de Kaggle describe 46 personas y 460 imágenes, con cinco capturas de cada ojo por persona, y advierte que hay algunos archivos vacíos \cite{mmuiris}. Sin embargo, la versión procesada para este experimento contiene 450 imágenes distribuidas en 45 clases, como se indica en la Tabla \ref{tab:datasets}. El cargador asigna una clase a cada directorio de persona; por tanto, la tarea realizada es identificación multiclase. El ojo y la captura no se usan como etiquetas independientes.
+
+\noindent\textbf{140k Real and Fake Faces: rostros reales y sintéticos.}
+La ficha de Kaggle describe 140\,000 imágenes JPG de $256\times256$ píxeles: 70\,000 rostros reales procedentes de FFHQ/Flickr y 70\,000 rostros sintéticos generados con StyleGAN \cite{realfakefaces}. El artículo de referencia indica que obtuvo su conjunto facial de un repositorio de GitHub \cite{sonal2025}. Al intentar clonar ese repositorio o descargar sus datos se produjeron errores, por lo que en este proyecto se optó por la colección de Kaggle. En consecuencia, no se presupone que ambas ejecuciones usen exactamente la misma copia del conjunto. El cargador asigna las clases \texttt{real} y \texttt{fake}; las 2\,041 muestras que aparecen en la Tabla \ref{tab:datasets} son las procesadas por esta implementación, no las 140\,000 de la colección completa.
+
+Para formar el conjunto multimodal se concatenaron vectores de rostro, huella e iris provenientes de colecciones independientes. Las etiquetas genuino/impostor se asignaron mediante reglas programáticas a combinaciones de muestras; no existe correspondencia de identidad entre las modalidades. Por ello, este conjunto es sintético y no representa una autenticación real de una persona mediante sus tres rasgos biométricos.
+
+\subsection{Preprocesamiento y extracción}
+Las imágenes se cargaron en escala de grises, se procesaron con un filtro de mediana de $3\times3$, se redimensionaron a $128\times128$ píxeles mediante interpolación bilineal y se aplicó CLAHE con \texttt{clipLimit=2.0} y una cuadrícula de $8\times8$.
+
+La extracción utilizó doce kernels de Gabor (cuatro orientaciones y tres longitudes de onda), con convolución en punto flotante de 32 bits. Para cada respuesta se calcularon la media y la varianza globales, y las mismas estadísticas en cada región de una cuadrícula espacial $4\times4$. El vector resultante tiene 408 atributos por imagen.
+
+\subsection{Optimización y modelos}
+La selección de atributos se realizó con PyGAD (12 generaciones, población de 15 soluciones y mutación del 8\%) y refinamiento local BFO de hasta 20 pasos quimiotácticos. La función de aptitud combina exactitud de una SVM lineal con una penalización por número de atributos seleccionados, con pesos 0.90 y 0.10, respectivamente.
+
+Se entrenaron tres alternativas: (i) SVM lineal con calibración de probabilidades por validación cruzada de tres pliegues; (ii) Random Forest con 100 árboles, profundidad máxima 20 y pesos de clase balanceados; y (iii) un \texttt{VotingClassifier} de votación suave que combina ambos. En los pipelines se aplicó \texttt{StandardScaler}. Para cada tarea, la partición final fue estratificada, con 70\% de entrenamiento y 30\% de prueba, usando semilla 42.
+
+\subsection{Protocolo y alcance de la evaluación}
+Las métricas se calcularon sobre las particiones de prueba guardadas por el pipeline. No obstante, la selección de atributos se ejecutó sobre las matrices completas antes de crear esas particiones finales. Durante la optimización se usó una división interna 75/25 para calcular la aptitud; por tanto, algunas observaciones de la prueba final pudieron influir en la selección. Los resultados no deben interpretarse como una estimación independiente de generalización.
+
+Además, el constructor multimodal reutiliza vectores de origen para completar el tamaño solicitado; perfiles distintos pueden compartir componentes y quedar en lados opuestos de la partición aleatoria. Este protocolo se conserva aquí para documentar los resultados ya obtenidos; una evaluación sin fuga requeriría repetir la selección dentro de cada pliegue de entrenamiento y dividir por identidad o por muestra antes de cualquier optimización.

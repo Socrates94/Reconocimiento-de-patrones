@@ -1,0 +1,103 @@
+\section{Resultados}\label{sec:resultados}
+
+La Tabla \ref{tab:resultados} resume las métricas obtenidas en las particiones disponibles. Precisión, recall y F1 corresponden a promedios ponderados; AUC y exactitud se expresan como valores en $[0,1]$. Los tamaños de prueba fueron 613 imágenes de rostro, 3\,600 de huella, 135 de iris y 699 perfiles multimodales.
+
+\begin{table*}[t]
+\centering
+\caption{Desempeño de los tres modelos por tarea. La especificidad no se reporta para la tarea multiclase de iris.}
+\label{tab:resultados}
+\scriptsize
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{llrrrrrrrr}
+\toprule
+Modalidad & Modelo & $N_{\mathrm{test}}$ & Exactitud & Precisión & Recall & F1 & AUC & Log-loss & Especificidad \\
+\midrule
+Rostro & SVM & 613 & 0.5742 & 0.5842 & 0.5742 & 0.5349 & 0.64 & 0.68 & 0.2708 \\
+ & RF & 613 & 0.5971 & 0.5983 & 0.5971 & 0.5974 & 0.63 & 0.67 & 0.5938 \\
+ & Híbrido & 613 & 0.6036 & 0.6022 & 0.6036 & 0.6004 & 0.65 & 0.67 & 0.5104 \\
+\midrule
+Huella & SVM & 3\,600 & 0.7631 & 0.7636 & 0.7631 & 0.7629 & 0.84 & 0.51 & 0.7411 \\
+ & RF & 3\,600 & 0.7219 & 0.7228 & 0.7219 & 0.7217 & 0.79 & 0.55 & 0.6906 \\
+ & Híbrido & 3\,600 & 0.7681 & 0.7699 & 0.7681 & 0.7677 & 0.84 & 0.51 & 0.7267 \\
+\midrule
+Iris & SVM & 135 & 0.7407 & 0.7570 & 0.7407 & 0.7132 & 0.97 & 2.42 & -- \\
+ & RF & 135 & 0.7556 & 0.7489 & 0.7556 & 0.7249 & 0.98 & 1.85 & -- \\
+ & Híbrido & 135 & 0.8370 & 0.8615 & 0.8370 & 0.8203 & 0.99 & 2.04 & -- \\
+\midrule
+Multimodal & SVM & 699 & 0.7096 & 0.7153 & 0.7096 & 0.6596 & 0.75 & 0.57 & 0.2490 \\
+ & RF & 699 & 0.7825 & 0.7807 & 0.7825 & 0.7705 & 0.82 & 0.53 & 0.5270 \\
+ & Híbrido & 699 & 0.7682 & 0.7845 & 0.7682 & 0.7412 & 0.83 & 0.54 & 0.4025 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table*}
+
+El ensamble obtuvo el mejor resultado entre los modelos evaluados en rostro, huella e iris, aunque sus exactitudes fueron diferentes entre tareas. En el conjunto multimodal sintético, el RF obtuvo la mayor exactitud (78.25\%), frente a 76.82\% del híbrido y 70.96\% de la SVM. El AUC del híbrido multimodal fue 0.83. La Figura \ref{fig:cm_multimodal} muestra su matriz de confusión, con filas de etiqueta real y columnas de predicción; la Figura \ref{fig:roc_multimodal} compara las curvas ROC de los tres modelos.
+
+Para contrastar estos resultados con los de Sonal et al. \cite{sonal2025}, la Tabla \ref{tab:comparacion_modalidades} presenta las métricas de este trabajo junto a las de la Tabla 2 del artículo. Cada celda muestra primero el resultado de este proyecto y después el valor publicado. La comparación multimodal se amplía en la Tabla \ref{tab:comparacion_final}, que utiliza los resultados finales de 100 épocas reportados en el artículo.
+
+\begin{table*}[t]
+\centering
+\caption{Comparación por modalidad y clasificador. Cada celda muestra proyecto / artículo (Tabla 2); las métricas se expresan como porcentajes.}
+\label{tab:comparacion_modalidades}
+\scriptsize
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{llcccc}
+\toprule
+Modalidad & Modelo & Exactitud & Precisión & Recall & F1 \\
+\midrule
+Rostro & SVM & 57.42 / 54.52 & 58.42 / 57.20 & 57.42 / 58.25 & 53.49 / 57.72 \\
+ & RF & 59.71 / 56.44 & 59.83 / 56.87 & 59.71 / 66.35 & 59.74 / 61.24 \\
+ & Híbrido SVM-RF & 60.36 / 58.92 & 60.22 / 59.10 & 60.36 / 73.27 & 60.04 / 65.43 \\
+\midrule
+Huella & SVM & 76.31 / 50.26 & 76.36 / 53.12 & 76.31 / 17.41 & 76.29 / 26.23 \\
+ & RF & 72.19 / 62.21 & 72.28 / 64.59 & 72.19 / 59.39 & 72.17 / 61.88 \\
+ & Híbrido SVM-RF & 76.81 / 64.41 & 76.99 / 66.12 & 76.81 / 62.43 & 76.77 / 64.29 \\
+\midrule
+Iris & SVM & 74.07 / 55.18 & 75.70 / 58.99 & 74.07 / 54.11 & 71.32 / 56.44 \\
+ & RF & 75.56 / 58.31 & 74.89 / 60.88 & 75.56 / 62.14 & 72.49 / 61.50 \\
+ & Híbrido SVM-RF & 83.70 / 60.12 & 86.15 / 69.34 & 83.70 / 68.80 & 82.03 / 69.06 \\
+\midrule
+Multimodal & SVM & 70.96 / 65.03 & 71.53 / 65.31 & 70.96 / 68.90 & 65.96 / 67.06 \\
+ & RF & 78.25 / 65.99 & 78.07 / 67.45 & 78.25 / 68.42 & 77.05 / 67.93 \\
+ & Híbrido SVM-RF & 76.82 / 97.56 & 78.45 / 97.37 & 76.82 / 98.12 & 74.12 / 97.92 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table*}
+
+El artículo presenta cifras multimodales distintas en su Tabla 2 y en sus resultados finales. Para evitar mezclar ambas series, la Tabla \ref{tab:comparacion_final} compara por separado la evaluación final de 100 épocas con las métricas de este proyecto; los guiones indican que el artículo no reporta especificidad para SVM y RF.
+
+\begin{table*}[t]
+\centering
+\caption{Comparación de la evaluación multimodal final. Cada celda muestra proyecto / artículo (resultados finales de 100 épocas).}
+\label{tab:comparacion_final}
+\scriptsize
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{lccccccc}
+\toprule
+Modelo & Exactitud & Precisión & Recall & F1 & AUC & Log-loss & Especificidad \\
+\midrule
+SVM & 70.96 / 54.52 & 71.53 / 65.35 & 70.96 / 68.90 & 65.96 / 65.35 & 0.75 / 0.68 & 0.57 / 0.49 & 24.90 / -- \\
+RF & 78.25 / 66.00 & 78.07 / 67.45 & 78.25 / 68.42 & 77.05 / 67.45 & 0.82 / 0.69 & 0.53 / 0.61 & 52.70 / -- \\
+Híbrido SVM-RF & 76.82 / 97.56 & 78.45 / 98.89 & 76.82 / 97.37 & 74.12 / 98.12 & 0.83 / 0.94 & 0.54 / 0.02 & 40.25 / 97.92 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table*}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.88\columnwidth]{confusion_matrix_multimodal.png}
+\caption{Matriz de confusión del ensamble para el conjunto multimodal ($N=699$; etiqueta 0: impostor, etiqueta 1: genuino).}
+\label{fig:cm_multimodal}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.94\columnwidth]{roc_curve_multimodal.png}
+\caption{Curvas ROC del conjunto multimodal: SVM (AUC 0.75), RF (0.82) e híbrido (0.83).}
+\label{fig:roc_multimodal}
+\end{figure}
+
+\FloatBarrier

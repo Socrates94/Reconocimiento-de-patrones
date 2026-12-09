@@ -60,41 +60,19 @@
 \hyphenation{bio-me-tri-co ca-rac-te-ris-ti-cas heu-ris-ti-ca cla-si-fi-ca-cion pa-ra-le-lis-mo}
 
 % Directorio de figuras
-\graphicspath{{.}{./Figuras/}}
+\graphicspath{{.}{./Figuras/}{../results/}}
 
 \begin{document}
 
-\title{Desarrollo e Implementación en Python de un Framework Multi-Biométrico Híbrido SVM-RF Optimizado para Autenticación de Personas Mediante Reconocimiento de Rostro, Iris y Huella Dactilar}
+\input{01-Titulo.tex}
+\input{02-Resumen.tex}
+\input{03-Introduccion.tex}
+\input{04-MarcoTeorico.tex}
+\input{05-Metodologia.tex}
+\input{06-Resultados.tex}
+\input{07-Discusion.tex}
+\input{08-Conclusiones.tex}
 
-\author{%
-     José Daniel Flores Morales%
-     \thanks{Maestría en Sistemas Distribuidos, Facultad de Ciencias de la Computación, Benemérita Universidad Autónoma de Puebla (BUAP), Puebla, México. Repositorio de código disponible en: \url{https://github.com/Socrates94/Reconocimiento-de-patrones}}
-}
-
-\maketitle
-\markboth{}{}
-\pagestyle{empty} 
-\thispagestyle{empty}
-
-\begin{abstract}
-Los sistemas biométricos unimodales presentan limitaciones operativas significativas, tales como el ruido en los sensores, la falta de singularidad y las elevadas tasas de error. Para superar estas barreras, este trabajo presenta un framework de autenticación multi-biométrica que integra características de huella dactilar, iris y rostro a través de un pipeline modular implementado íntegramente en Python. La metodología aplica filtrado de mediana espacial y ecualización adaptativa de histograma (CLAHE) para la normalización de imágenes, seguido de bancos de filtros de Gabor para la extracción precisa de características. La selección óptima de estos vectores se ejecuta mediante Algoritmos Genéticos (GA) y optimización por forrajeo de bacterias (BFO). La clasificación final emplea un ensamble híbrido donde una Máquina de Vectores de Soporte (SVM) traza los límites de decisión y un Bosque Aleatorio (RF) consolida la predicción para mitigar el sobreajuste. La evaluación experimental demuestra que el modelo híbrido SVM-RF propuesto alcanza una exactitud del 97.56\%, superando drásticamente el rendimiento individual del SVM (54.52\%) y del RF (66.00\%).
-\end{abstract}
-
-\begin{keywords}
-Reconocimiento de patrones, Multi-biometría, SVM, Random Forest, Filtros de Gabor, Algoritmos Genéticos, BFO, Visión por Computadora.
-\end{keywords}
-
-% Ficheros de contenido modular
-\input{01-Intro.tex}
-\input{02-Background.tex}
-\input{03-Method.tex}
-\input{04-Experimental.tex}
-\input{05-Conclusions.tex}
-
-\section*{Agradecimientos}
-El autor agradece a la Facultad de Ciencias de la Computación de la Benemérita Universidad Autónoma de Puebla (BUAP) y al Consejo Nacional de Humanidades, Ciencias y Tecnologías (CONAHCYT) por el respaldo institucional y académico otorgado para la realización de esta investigación en el marco del programa de Maestría en Sistemas Distribuidos.
-
-\nocite{*}
 \bibliographystyle{Jornadas}
 \bibliography{biblio}
 

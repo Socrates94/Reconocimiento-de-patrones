@@ -1,0 +1,264 @@
+\section{Marco teórico}\label{sec:marco}
+
+\subsection{Biometría multimodal y niveles de fusión}
+Un sistema biométrico transforma una muestra capturada de un rasgo fisiológico o conductual en una representación que se compara con una referencia o se asigna a una clase. Su rendimiento depende tanto de la capacidad discriminativa del rasgo como de la calidad de captura y de la variabilidad entre adquisiciones. La autenticación suele formularse como una decisión de aceptación o rechazo de una identidad declarada; la identificación, en cambio, busca determinar cuál de varias identidades registradas corresponde a la muestra. Estas tareas no son intercambiables y deben especificarse al interpretar las métricas.
+
+La biometría multimodal combina evidencia procedente de dos o más rasgos. La motivación es que una modalidad puede compensar parcialmente las limitaciones de otra, por ejemplo, cuando una captura es ruidosa o una clase presenta poca separabilidad. La ganancia no está garantizada: depende de la calidad de cada señal, de que las modalidades aporten información complementaria y de que los errores no estén fuertemente correlacionados \cite{jain2000,sonal2025}. La fusión también eleva los requisitos de adquisición, almacenamiento y alineación de las muestras.
+
+La combinación puede realizarse en distintos niveles:
+\begin{itemize}
+    \item \textbf{Nivel de sensor:} se integran señales o imágenes antes de extraer características.
+    \item \textbf{Nivel de características:} se concatenan o transforman los descriptores de las modalidades en una representación conjunta.
+    \item \textbf{Nivel de puntuación:} se combinan similitudes o probabilidades producidas por clasificadores separados.
+    \item \textbf{Nivel de decisión:} se agregan las decisiones finales de cada sistema unimodal.
+\end{itemize}
+La Tabla \ref{tab:niveles-fusion} resume las diferencias operativas entre estos niveles.
+\begin{table}[htbp]
+\centering
+\caption{Niveles de fusión en sistemas multimodales.}
+\label{tab:niveles-fusion}
+\scriptsize
+\begin{adjustbox}{max width=\columnwidth}
+\begin{tabular}{p{2.0cm}p{1.7cm}p{2.8cm}}
+\toprule
+Nivel & Evidencia combinada & Requisito o limitación principal \\
+\midrule
+Sensor & Señales o imágenes & Sensores compatibles y captura coordinada \\
+Características & Vectores descriptivos & Correspondencia de identidad y control de dimensionalidad \\
+Puntuación & Scores o probabilidades & Normalización de salidas de modelos distintos \\
+Decisión & Etiquetas aceptado/rechazado & Se pierde información sobre confianza y similitud \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+En la fusión a nivel de características, la representación conjunta puede expresarse como
+\begin{equation}
+\mathbf{z} =
+\mathbf{x}_{\mathrm{rostro}}\oplus
+\mathbf{x}_{\mathrm{huella}}\oplus
+\mathbf{x}_{\mathrm{iris}},
+\end{equation}
+donde $\oplus$ denota concatenación. Esta operación requiere que los tres vectores correspondan a una misma unidad de análisis. En este proyecto las colecciones públicas no comparten identidades; por ello, el conjunto multimodal se construyó sintéticamente y no equivale a autenticar personas con sus tres rasgos vinculados. Las métricas de esa fusión deben interpretarse como resultados sobre la construcción experimental descrita, no como validación de una identidad multimodal real.
+
+\subsection{Reconocimiento de patrones, dimensionalidad y generalización}
+Un sistema de reconocimiento de patrones representa las observaciones mediante atributos y aprende una regla que asigna cada vector a una categoría. De forma abstracta, la imagen o muestra $I$ se transforma en un vector $\mathbf{x}=\phi(I)$ y el clasificador produce una predicción $\hat{y}=f(\mathbf{x})$. La representación $\phi$ determina qué información está disponible para el modelo; una representación insuficiente pierde diferencias entre clases, mientras que otra muy extensa puede añadir redundancia y ruido \cite{duda2000,fieguth2022,jain2000}.
+
+Si hay $D$ atributos y un número limitado de muestras $N$, el espacio de búsqueda crece rápidamente al aumentar $D$. Este fenómeno, conocido como maldición de la dimensionalidad, puede dificultar la estimación de fronteras confiables y favorecer el sobreajuste, especialmente cuando muchos atributos son redundantes o cuando $D$ es grande respecto a $N$ \cite{bishop2006,duda2000}. La selección de atributos busca una subrepresentación con información discriminativa y menor complejidad; en el proyecto, la máscara binaria del GA representa esa selección y el término de compacidad penaliza subconjuntos demasiado grandes.
+
+La capacidad de un modelo para clasificar observaciones nuevas se denomina generalización. Sea $\ell(f(\mathbf{x}),y)$ una función de pérdida y $P(\mathbf{x},y)$ la distribución de los datos; el riesgo esperado es
+\begin{equation}
+\mathcal{R}(f)=
+\operatorname{E}_{(\mathbf{x},y)\sim P}
+\left[\ell\big(f(\mathbf{x}),y\big)\right].
+\end{equation}
+Como $P$ no se conoce, se estima el desempeño usando datos observados que no participaron en el ajuste:
+\begin{equation}
+\widehat{\mathcal{R}}_{\mathrm{test}}(f)=
+\frac{1}{N_{\mathrm{test}}}
+\sum_{i=1}^{N_{\mathrm{test}}}
+\ell\big(f(\mathbf{x}_i),y_i\big).
+\end{equation}
+Para que esta estimación sea informativa, el conjunto de prueba debe permanecer separado de la normalización, selección de atributos y ajuste de hiperparámetros. Si la selección se realiza antes de separar los datos, información de la prueba puede influir en el modelo; esto produce fuga de datos y reduce la independencia de la estimación \cite{bishop2006,fieguth2022}. Esta consideración es directamente relevante para el protocolo experimental documentado en la Sección \ref{sec:metodologia}.
+
+En biometría también es importante considerar la identidad asociada a cada captura. Una partición aleatoria por imagen puede distribuir muestras de una misma persona entre entrenamiento y prueba, haciendo que la evaluación mida en parte la capacidad de reconocer sujetos ya observados y no la generalización a sujetos nuevos. Una partición independiente por identidad impone:
+\begin{equation}
+\mathcal{G}_{\mathrm{train}}\cap\mathcal{G}_{\mathrm{test}}=\emptyset,
+\end{equation}
+donde $\mathcal{G}_{\mathrm{train}}$ y $\mathcal{G}_{\mathrm{test}}$ son los conjuntos de identidades de cada partición. De forma análoga, la selección de características y los ajustes de parámetros deben repetirse dentro de cada pliegue de entrenamiento en una validación cruzada anidada. Estas prácticas reducen el optimismo por dependencia y permiten estimar mejor el comportamiento frente a sujetos no vistos \cite{fieguth2022,jain2000}. En los conjuntos usados aquí, las identidades de las distintas fuentes no están enlazadas, lo cual impide realizar una validación multimodal por sujeto y refuerza el carácter exploratorio de la fusión.
+
+\subsection{Preprocesamiento imagenológico y descriptores estadísticos}
+El preprocesamiento busca reducir variaciones que no son relevantes para la tarea y estandarizar la entrada. El filtro de mediana reemplaza el valor de cada píxel por la mediana de una vecindad $W_{i,j}$:
+\begin{equation}
+\widetilde{I}(i,j)=
+\operatorname{mediana}\{I(u,v):(u,v)\in W_{i,j}\}.
+\end{equation}
+Al ser un operador de orden no lineal, puede atenuar ruido impulsional sin difuminar los bordes de la misma manera que algunos filtros lineales. El redimensionamiento a una resolución común facilita el procesamiento por lotes; con interpolación bilineal, un píxel nuevo se estima como una combinación ponderada de los cuatro vecinos más próximos.
+
+La ecualización adaptativa de histograma con limitación de contraste (CLAHE) opera sobre regiones locales y calcula una transformación de intensidades a partir del histograma de cada región. El límite de recorte controla la amplificación local y el exceso de frecuencia se redistribuye entre los niveles del histograma. Así se busca resaltar textura sin amplificar desproporcionadamente el ruido en zonas homogéneas. En este trabajo se aplica escala de grises, mediana $3\times3$, redimensionamiento a $128\times128$ y CLAHE con \texttt{clipLimit=2.0} y cuadrícula $8\times8$, en concordancia con el código del pipeline \cite{fieguth2022,sonal2025}.
+
+Además de preservar patrones locales, las respuestas de los filtros se convierten en descriptores numéricos. Para una región $r$ de un mapa de respuesta $G$, la media y la varianza se definen como:
+\begin{align}
+\mu_r &=
+\frac{1}{|r|}\sum_{(p,q)\in r}G(p,q),\\
+\sigma_r^2 &=
+\frac{1}{|r|}\sum_{(p,q)\in r}
+\big(G(p,q)-\mu_r\big)^2.
+\end{align}
+La media resume el nivel promedio de respuesta y la varianza su dispersión local. Al calcular ambos estadísticos globalmente y en regiones espaciales se conserva información resumida de la distribución de textura, sin alimentar al clasificador con todos los píxeles de los mapas.
+
+\subsection{Filtros de Gabor}
+
+Los filtros de Gabor permiten analizar patrones de textura en distintas orientaciones y frecuencias espaciales. La respuesta de una imagen $I(p,q)$ a un kernel $w_{m,n}$ puede expresarse como:
+\begin{equation}
+G_{m,n}(p,q) = (I \ast w_{m,n})(p,q),
+\end{equation}
+donde $m$ y $n$ identifican, respectivamente, la escala o frecuencia y la orientación del filtro. Para un kernel complejo, la respuesta se descompone en componentes real e imaginaria,
+\begin{align}
+R_{m,n}(p,q) &= I(p,q) \ast \operatorname{Re}\{w_{m,n}(p,q)\},\\
+J_{m,n}(p,q) &= I(p,q) \ast \operatorname{Im}\{w_{m,n}(p,q)\},
+\end{align}
+y su magnitud es:
+\begin{equation}
+A_{m,n}(p,q) = \sqrt{R_{m,n}(p,q)^2 + J_{m,n}(p,q)^2}.
+\end{equation}
+Esta representación general se ha utilizado para describir texturas biométricas \cite{sonal2025}. La implementación de este proyecto, sin embargo, aplica kernels reales de OpenCV y resume directamente cada mapa de respuesta mediante media y varianza; no calcula por separado las componentes complejas ni su magnitud. La formulación real del kernel empleado es:
+\begin{equation}
+g(x,y)=\exp\left(-\frac{x'^2+\gamma^2 y'^2}{2\sigma^2}\right)
+\cos\left(2\pi\frac{x'}{\lambda}+\psi\right),
+\end{equation}
+donde $x'=x\cos\theta+y\sin\theta$, $y'=-x\sin\theta+y\cos\theta$, $\theta$ es la orientación, $\lambda$ la longitud de onda, $\psi$ la fase, $\sigma$ la escala y $\gamma$ la relación de aspecto. El banco implementado combina cuatro orientaciones y tres longitudes de onda; los estadísticos globales y los calculados en una rejilla $4\times4$ producen 408 atributos por imagen.
+
+\subsection{Máquinas de vectores de soporte (SVM)}
+Una máquina de vectores de soporte (SVM) busca una frontera de decisión con margen amplio entre clases. Para etiquetas binarias $t_i\in\{-1,+1\}$ y una transformación de características $\phi(\mathbf{x})$, el problema de margen suave se formula como:
+\begin{equation}
+\begin{aligned}
+\min_{\mathbf{w},b,\boldsymbol{\xi}}\quad &
+\frac{1}{2}\lVert\mathbf{w}\rVert^2+C\sum_{i=1}^{N}\xi_i\\
+\text{sujeto a}\quad &
+t_i\big(\mathbf{w}^{\mathsf T}\phi(\mathbf{x}_i)+b\big)\geq 1-\xi_i,\\
+&\xi_i\geq0,\quad i=1,\ldots,N.
+\end{aligned}
+\end{equation}
+Las variables $\xi_i$ permiten violaciones del margen y $C>0$ regula su penalización. El caso de margen duro corresponde a datos separables y $\xi_i=0$. En la formulación dual, las muestras aparecen mediante productos kernel:
+\begin{equation}
+\begin{aligned}
+\max_{\boldsymbol{\alpha}}\quad&
+\sum_i\alpha_i-\frac{1}{2}\sum_i\sum_j
+\alpha_i\alpha_jt_it_j k(\mathbf{x}_i,\mathbf{x}_j)\\
+\text{sujeto a}\quad&
+0\leq\alpha_i\leq C,\quad i=1,\ldots,N,\\
+&\sum_i\alpha_i t_i=0,
+\end{aligned}
+\end{equation}
+donde $k(\mathbf{x},\mathbf{x}')=\phi(\mathbf{x})^{\mathsf T}\phi(\mathbf{x}')$. La función de decisión depende de los vectores de soporte, aquellos para los que $\alpha_i>0$:
+\begin{equation}
+\begin{aligned}
+f(\mathbf{x})&=\sum_{i\in S}\alpha_i t_i
+k(\mathbf{x}_i,\mathbf{x})+b.
+\end{aligned}
+\end{equation}
+Entre los kernels comunes están el lineal $k(\mathbf{x},\mathbf{x}')=\mathbf{x}^{\mathsf T}\mathbf{x}'$, el polinomial $k(\mathbf{x},\mathbf{x}')=(\mathbf{x}^{\mathsf T}\mathbf{x}'+c)^d$ y el gaussiano
+$k(\mathbf{x},\mathbf{x}')=\exp(-\lVert\mathbf{x}-\mathbf{x}'\rVert^2/(2\sigma^2))$ \cite{bishop2006,duda2000,fieguth2022}. En este proyecto se emplea una SVM lineal; la calibración de sus salidas permite obtener probabilidades para la votación suave.
+
+\subsection{Árboles de decisión}
+Un árbol de decisión particiona recursivamente el espacio de características mediante pruebas en sus nodos. La calidad de una partición puede estimarse mediante la impureza de Gini:
+\begin{equation}
+i_{\mathrm{Gini}}(N)=1-\sum_{k=1}^{K}p_k^2,
+\end{equation}
+donde $p_k$ es la proporción de ejemplos de la clase $k$ en el nodo $N$. Otras medidas habituales son la entropía,
+\begin{equation}
+i_{\mathrm{ent}}(N)=-\sum_{k=1}^{K}p_k\log_2 p_k,
+\end{equation}
+y el error de clasificación $i_{\mathrm{err}}(N)=1-\max_k p_k$. La reducción de impureza de una división se calcula comparando la impureza del nodo padre con la suma ponderada de las impurezas de sus nodos hijos.
+
+El crecimiento irrestricto puede producir sobreajuste. Una estrategia general es la poda por complejidad de costo, que minimiza $R(T)+\alpha |T|$, donde $R(T)$ mide el error del árbol $T$, $|T|$ es su número de hojas y $\alpha$ penaliza la complejidad \cite{bishop2006,duda2000,fieguth2022}. El Random Forest del proyecto limita la profundidad de sus árboles a 20; no se configura explícitamente la poda por complejidad de costo.
+
+\subsection{Bosques aleatorios (Random Forest)}
+Un Random Forest (RF) es un ensamble de árboles que introduce aleatoriedad tanto en los datos como en las características consideradas al dividir nodos. En \textit{bagging}, cada árbol $t$ se entrena con una muestra bootstrap $\mathcal{D}_t$ del conjunto de entrenamiento; en cada nodo se evalúa un subconjunto aleatorio de atributos. Para clasificación, las probabilidades de clase pueden agregarse como:
+\begin{equation}
+\begin{aligned}
+\widehat{P}(y=k\mid\mathbf{x})&=
+\frac{1}{T}\sum_{t=1}^{T}\widehat{P}_t(y=k\mid\mathbf{x}),\\
+\widehat{y}&=\arg\max_k\widehat{P}(y=k\mid\mathbf{x}).
+\end{aligned}
+\end{equation}
+donde $T$ es el número de árboles. La agregación busca reducir la varianza asociada a árboles individuales \cite{fieguth2022,sonal2025}. La implementación utiliza 100 árboles, profundidad máxima 20 y ponderación balanceada de clases.
+
+\subsection{Ensamble y combinación de clasificadores}
+Un ensamble combina las salidas de varios modelos base. En la votación mayoritaria, la clase predicha es la que recibe más votos:
+\begin{equation}
+\widehat{y}(\mathbf{x})=
+\arg\max_k\sum_{j=1}^{S}
+\mathbf{1}_{\{g_j(\mathbf{x})=k\}},
+\end{equation}
+donde $g_j$ es el clasificador $j$ y $\mathbf{1}$ es la función indicadora. La votación suave combina probabilidades:
+\begin{equation}
+\widehat{P}(y=k\mid\mathbf{x})=
+\frac{1}{S}\sum_{j=1}^{S}\widehat{P}_j(y=k\mid\mathbf{x}).
+\end{equation}
+En el ensamble híbrido de este proyecto, $S=2$ y se promedian las probabilidades de la SVM calibrada y el RF, con pesos iguales.
+
+Otras estrategias incluyen \textit{bagging}, que agrega modelos entrenados con remuestreo; \textit{boosting}, que entrena modelos secuencialmente y aumenta el peso de observaciones difíciles; \textit{stacking}, que aprende un meta-clasificador a partir de las salidas de modelos base; y la mezcla de expertos, cuya compuerta pondera las salidas según la entrada \cite{bishop2006,duda2000,jain2000}. Estas estrategias describen alternativas generales y no forman parte del ensamble implementado aquí.
+
+\subsection{Algoritmos genéticos (GA)}
+Un algoritmo genético (GA) representa cada solución candidata mediante un cromosoma y genera nuevas poblaciones aplicando selección, cruce y mutación. Para selección de atributos, un cromosoma binario $\mathbf{v}\in\{0,1\}^{D}$ indica qué atributos se conservan. La aptitud usada en el proyecto equilibra exactitud y compacidad:
+\begin{equation}
+\operatorname{Fitness}(\mathbf{v})=
+0.90\,\operatorname{Acc}(\mathbf{v})+
+0.10\left(1-\frac{\sum_{i=1}^{D}v_i}{D}\right).
+\end{equation}
+La propuesta de Sonal et al. emplea una población de 72 individuos y una función basada en información mutua \cite{sonal2025}; esta no es la configuración utilizada en la implementación descrita en este artículo. El código utiliza PyGAD con población de 15 soluciones, 12 generaciones, mutación del 8\% y exactitud de una SVM lineal como parte de la aptitud. Los fundamentos de optimización evolutiva y selección de atributos se discuten en \cite{duda2000,fieguth2022}.
+
+\subsection{Optimización por forrajeo bacteriano (BFO)}
+BFO es una metaheurística inspirada en el comportamiento de búsqueda de nutrientes de bacterias. En su formulación general, la quimiotaxis alterna movimientos de giro y nado; mecanismos adicionales pueden modelar reproducción y eliminación-dispersión. Sonal et al. describen BFO como un refinamiento local complementario a la búsqueda global del GA \cite{sonal2025}.
+
+La implementación de este proyecto es una búsqueda local simplificada inspirada en la quimiotaxis: desde la máscara seleccionada por GA se invierten aleatoriamente uno o dos bits, se calcula de nuevo la aptitud y se conserva el candidato solo si mejora la solución actual. Por tanto, no implementa todos los ciclos de reproducción y eliminación-dispersión de BFO canónico. Esta distinción es importante al describir el método y al reproducir sus resultados.
+
+\subsection{Métricas de evaluación}
+Para clasificación binaria, a partir de verdaderos positivos (TP), verdaderos negativos (TN), falsos positivos (FP) y falsos negativos (FN), se calculan:
+\begin{align}
+\mathrm{Accuracy} &= \frac{\mathrm{TP}+\mathrm{TN}}
+{\mathrm{TP}+\mathrm{TN}+\mathrm{FP}+\mathrm{FN}},\\
+\mathrm{Precision} &= \frac{\mathrm{TP}}{\mathrm{TP}+\mathrm{FP}},\\
+\mathrm{Recall} &= \frac{\mathrm{TP}}{\mathrm{TP}+\mathrm{FN}},\\
+\mathrm{F1} &= 2\frac{\mathrm{Precision}\cdot\mathrm{Recall}}
+{\mathrm{Precision}+\mathrm{Recall}},\\
+\mathrm{Specificity} &= \frac{\mathrm{TN}}{\mathrm{TN}+\mathrm{FP}}.
+\end{align}
+En un sistema de autenticación, se considera positiva la clase genuina y negativa la impostora. El error de aceptación y el error de rechazo se definen como:
+\begin{equation}
+\mathrm{FAR}=\frac{\mathrm{FP}}{\mathrm{FP}+\mathrm{TN}},
+\qquad
+\mathrm{FRR}=\frac{\mathrm{FN}}{\mathrm{FN}+\mathrm{TP}}.
+\end{equation}
+Así, $\mathrm{FAR}=1-\mathrm{Specificity}$ y $\mathrm{FRR}=1-\mathrm{Recall}$ para esta codificación de clases. Una aceptación falsa permite el acceso a un impostor; un rechazo falso impide el acceso a una persona genuina. Su impacto puede ser asimétrico según la aplicación, por lo que la exactitud aislada no siempre representa adecuadamente el riesgo de un sistema \cite{fieguth2022,sonal2025}.
+
+Si $\tau$ es el umbral aplicado a una puntuación de autenticación, una pérdida esperada que incorpora costos distintos para ambos errores puede escribirse como:
+\begin{equation}
+\mathcal{L}(\tau)=
+C_{\mathrm{FA}}\,\pi_{\mathrm{imp}}\,\mathrm{FAR}(\tau)+
+C_{\mathrm{FR}}\,\pi_{\mathrm{gen}}\,\mathrm{FRR}(\tau),
+\end{equation}
+donde $C_{\mathrm{FA}}$ y $C_{\mathrm{FR}}$ representan los costos de aceptación y rechazo falsos, y $\pi_{\mathrm{imp}}$ y $\pi_{\mathrm{gen}}$ las proporciones previas de impostores y genuinos. La curva ROC muestra la relación entre tasa de verdaderos positivos y tasa de falsos positivos al variar $\tau$; el AUC resume la capacidad de ordenamiento a través de los umbrales, pero no selecciona por sí mismo un punto operativo. El punto de igual error (EER) corresponde al umbral en el que FAR y FRR son aproximadamente iguales; es una referencia comparativa y no necesariamente minimiza el costo de una aplicación concreta.
+
+La pérdida logarítmica evalúa también la calidad de las probabilidades, penalizando con mayor fuerza las predicciones seguras que asignan poca probabilidad a la clase verdadera:
+\begin{equation}
+\mathrm{LogLoss}=
+-\frac{1}{N}\sum_{i=1}^{N}
+\log \widehat{P}(y_i\mid\mathbf{x}_i).
+\end{equation}
+Para la tarea multiclase se reportan precisión, recall y F1 con promedio ponderado por el número de ejemplos de cada clase, y el AUC se promedia entre clases en esquema uno-contra-resto. En este proyecto se reportan exactitud, promedios ponderados, especificidad, pérdida logarítmica y AUC; FAR y FRR pueden derivarse de las matrices de confusión binarias, pero no se evaluó un umbral de costo ni se reportó EER. Ninguna de estas métricas corrige por sí misma las dependencias entre muestras ni la selección previa de características.
+
+\subsection{Pruebas estadísticas para comparar modelos}
+Una diferencia entre métricas observadas no demuestra, por sí sola, que un modelo sea estadísticamente superior. La prueba apropiada depende de si se evalúan los mismos ejemplos, cuántos modelos se comparan y si existen repeticiones pareadas del experimento.
+
+\noindent\textbf{Prueba de McNemar.}
+Compara dos clasificadores evaluados sobre los mismos ejemplos. Sean $b$ el número de casos clasificados correctamente por el modelo A e incorrectamente por B, y $c$ el número de casos clasificados incorrectamente por A y correctamente por B. La hipótesis nula establece que ambos tipos de desacuerdo son igualmente probables. Con corrección de continuidad, el estadístico es:
+\begin{equation}
+\chi^2_{\mathrm{McN}} =
+\frac{(\lvert b-c\rvert-1)^2}{b+c}.
+\end{equation}
+Se compara con una distribución $\chi^2$ con un grado de libertad; cuando hay pocos casos discordantes puede usarse la versión binomial exacta. La prueba se centra en los errores discordantes, no en la variabilidad causada por volver a entrenar los modelos \cite{mcnemar1947}.
+
+\noindent\textbf{Wilcoxon de rangos con signo.}
+Contrasta las diferencias pareadas entre dos métodos a través de varias repeticiones comparables. Ordena por magnitud las diferencias no nulas y considera sus signos para evaluar si la mediana de las diferencias es cero. Es una alternativa no paramétrica al contraste t pareado cuando no se desea asumir normalidad de las diferencias; requiere resultados emparejados y no se puede aplicar a una única puntuación por modelo \cite{demsar2006}.
+
+\noindent\textbf{Friedman y post hoc de Nemenyi.}
+Friedman compara tres o más algoritmos mediante bloques de evaluación comparables: en cada bloque se ordenan los modelos por desempeño y se analizan sus rangos promedio. Para $k$ modelos y $N$ bloques, una forma del estadístico es:
+\begin{equation}
+\chi^2_F =
+\frac{12N}{k(k+1)}
+\sum_{j=1}^{k}\bar{R}_j^2
+-3N(k+1),
+\end{equation}
+donde $\bar{R}_j$ es el rango promedio del modelo $j$. Si se rechaza la hipótesis nula global, la prueba de Nemenyi identifica pares distintos mediante la diferencia crítica
+\begin{equation}
+\mathrm{CD}=q_{\alpha}\sqrt{\frac{k(k+1)}{6N}},
+\end{equation}
+donde $q_{\alpha}$ depende del nivel de significancia y del número de modelos. Los bloques deben representar evaluaciones comparables; tareas con etiquetas y objetivos distintos no deben agruparse como si fueran réplicas equivalentes \cite{demsar2006}.
+
+\noindent\textbf{Prueba t pareada de validación cruzada 5x2.}
+Dietterich propuso repetir cinco veces una validación cruzada de dos particiones, entrenando dos clasificadores sobre las mismas particiones y calculando sus diferencias de desempeño. El contraste pareado incorpora variación entre entrenamientos y está diseñado para comparar dos algoritmos; para comparar varios pares deben controlarse las comparaciones múltiples \cite{dietterich1998}.
+
+\noindent\textbf{Criterio para este proyecto.}
+Como prueba confirmatoria se propone la prueba t pareada 5x2 para comparar por pares las variantes completas del pipeline (SVM, RF e híbrido, o cambios aislados de filtro u optimizador), ejecutándola por separado para cada modalidad y aplicando el ajuste de Holm a las comparaciones múltiples. En cada partición, la selección GA+BFO debe ajustarse solo con los datos de entrenamiento. McNemar puede complementar el análisis de dos modelos sobre un conjunto de prueba fijo y común, siempre que se conserven sus predicciones por ejemplo. Friedman con Nemenyi sería pertinente si se incorporan varios bloques de datos realmente comparables; las modalidades actuales no satisfacen por sí solas esa condición. Las métricas agregadas publicadas por Sonal et al. no incluyen predicciones pareadas ni repeticiones compartidas, por lo que no permiten una prueba de significancia directa frente a este proyecto. Además, el conjunto facial y la configuración de GA+BFO de esta implementación difieren de los descritos en el artículo, así que las diferencias no pueden atribuirse únicamente a Python frente a MATLAB. La evaluación actual usa una sola partición y seleccionó características antes de crearla; por ello, no se presentan aquí valores $p$ y se requiere repetir el experimento sin esa fuga antes de formular conclusiones inferenciales.

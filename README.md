@@ -63,9 +63,9 @@ flowchart LR
 
 | Modalidad | Dataset Público | Tarea | Muestras Totales | Conjunto Test (30%) |
 | :--- | :--- | :--- | :---: | :---: |
-| **Rostro (Face)** | *Real and Fake Face Detection* | Binaria (Real vs. Fake) | 2,041 | 613 |
-| **Huella (Fingerprint)** | *SOCOFing* (balanceado) | Binaria (Real vs. Alterada) | 12,000 | 3,600 |
-| **Iris** | *MMU Iris Database* | Multiclase (45 sujetos) | 450 | 135 |
+| **Rostro (Face)** | [*140k Real and Fake Faces*](https://www.kaggle.com/datasets/xhlulu/140k-real-and-fake-faces?utm_source=chatgpt.com) | Binaria (Real vs. Fake) | 2,041 | 613 |
+| **Huella (Fingerprint)** | [*SOCOFing*](https://www.kaggle.com/datasets/ruizgara/socofing?utm_source=chatgpt.com) (balanceado) | Binaria (Real vs. Alterada) | 12,000 | 3,600 |
+| **Iris** | [*MMU Iris Database*](https://www.kaggle.com/datasets/naureenmohammad/mmu-iris-dataset?utm_source=chatgpt.com) | Multiclase (45 sujetos) | 450 | 135 |
 | **Multimodal** | Fusión Face + Fingerprint + Iris | Binaria (Genuino vs. Impostor) | 2,330 | 699 |
 
 ---
