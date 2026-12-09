@@ -73,6 +73,38 @@
 \input{07-Discusion.tex}
 \input{08-Conclusiones.tex}
 
+<<<<<<< HEAD
+=======
+\author{%
+     José Daniel Flores Morales%
+     \thanks{Maestría en Sistemas Distribuidos, Facultad de Ciencias de la Computación, Benemérita Universidad Autónoma de Puebla (BUAP), Puebla, México. Repositorio de código disponible en: \url{https://github.com/Socrates94/Reconocimiento-de-patrones}}
+}
+
+\maketitle
+\markboth{}{}
+\pagestyle{empty} 
+\thispagestyle{empty}
+
+\begin{abstract}
+Los sistemas biométricos unimodales presentan limitaciones operativas significativas, tales como el ruido en los sensores, la falta de singularidad y la vulnerabilidad ante ataques de suplantación. Para superar estas barreras, este trabajo presenta la implementación y evaluación experimental de un framework de autenticación multi-biométrica que integra características de huella dactilar (SOCOFing), iris (MMU) y rostro (Real and Fake Face) a través de un pipeline modular implementado íntegramente en Python. La metodología aplica filtrado de mediana espacial ($3\times 3$), redimensionamiento ($128\times 128$) y ecualización adaptativa de histograma (CLAHE) para la normalización visual, seguido de un banco de 12 filtros de Gabor en punto flotante (\texttt{CV\_32F}) con rejilla espacial $4\times 4$ (408 dimensiones por imagen). La selección óptima de estos vectores se ejecuta mediante Algoritmos Genéticos (\texttt{PyGAD}) y optimización por forrajeo de bacterias (BFO), mientras que la clasificación emplea un ensamble híbrido de votación suave (\textit{soft voting}) entre una Máquina de Vectores de Soporte lineal calibrada (\texttt{LinearSVC}) y un Bosque Aleatorio (\texttt{RandomForestClassifier}) encapsulados con estandarización \texttt{StandardScaler}. La evaluación sobre un conjunto de prueba ciego ($30\%$) demuestra una superación sistemática frente a los resultados base de Sonal et al. (2025) en todas las modalidades unimodales: rostro (60.36\% vs. 58.92\%), huella dactilar (76.81\% vs. 64.41\%) e iris multiclase (83.70\% vs. 60.12\%, $\mathrm{AUC}=0.99$), alcanzando un $\mathrm{AUC}=0.83$ (76.82\% de exactitud) en la fusión multimodal.
+\end{abstract}
+
+\begin{keywords}
+Reconocimiento de patrones, Multi-biometría, SVM, Random Forest, Filtros de Gabor, Algoritmos Genéticos, BFO, Visión por Computadora.
+\end{keywords}
+
+% Ficheros de contenido modular
+\input{01-Intro.tex}
+\input{02-Background.tex}
+\input{03-Method.tex}
+\input{04-Experimental.tex}
+\input{05-Conclusions.tex}
+
+\section*{Agradecimientos}
+El autor agradece a la Facultad de Ciencias de la Computación de la Benemérita Universidad Autónoma de Puebla (BUAP) y al Consejo Nacional de Humanidades, Ciencias y Tecnologías (CONAHCYT) por el respaldo institucional y académico otorgado para la realización de esta investigación en el marco del programa de Maestría en Sistemas Distribuidos.
+
+\nocite{*}
+>>>>>>> origin/main
 \bibliographystyle{Jornadas}
 \bibliography{biblio}
 

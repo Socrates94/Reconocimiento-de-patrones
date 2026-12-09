@@ -10,10 +10,64 @@ from sklearn.metrics import (
     confusion_matrix, roc_curve, auc, log_loss
 )
 from sklearn.preprocessing import label_binarize
+from scipy.stats import binomtest, chi2, norm
+import csv
 import joblib
 import warnings
 
 warnings.filterwarnings('ignore')
+
+# Exactitudes reportadas en la Tabla 2 de Sonal et al. (2025)
+PAPER_ACCURACY = {
+    'face': {'svm': 0.5452, 'rf': 0.5644, 'hybrid': 0.5892},
+    'fingerprint': {'svm': 0.5026, 'rf': 0.6221, 'hybrid': 0.6441},
+    'iris': {'svm': 0.5518, 'rf': 0.5831, 'hybrid': 0.6012},
+    'multimodal': {'svm': 0.6503, 'rf': 0.6599, 'hybrid': 0.9756},
+}
+
+def format_sig(p_val):
+    """Devuelve etiqueta de significación estadística estándar."""
+    if p_val < 0.001:
+        return "*** (p < 0.001)"
+    if p_val < 0.01:
+        return "**  (p < 0.01)"
+    if p_val < 0.05:
+        return "*   (p < 0.05)"
+    return "ns  (p >= 0.05)"
+
+def mcnemar_test(y_true, y_pred_a, y_pred_b):
+    """
+    Prueba de McNemar pareada sobre el mismo conjunto de prueba.
+    Compara los pares discordantes b (A acierta, B falla) y c (A falla, B acierta).
+    Usa prueba binomial exacta si b + c < 25, o chi-cuadrado con corrección de Edwards.
+    """
+    a_ok = (y_pred_a == y_true)
+    b_ok = (y_pred_b == y_true)
+    b = int(np.sum(a_ok & ~b_ok))
+    c = int(np.sum(~a_ok & b_ok))
+    n_disc = b + c
+    if n_disc == 0:
+        return b, c, 0.0, 1.0
+    if n_disc < 25:
+        p_val = float(binomtest(min(b, c), n=n_disc, p=0.5).pvalue)
+        stat = float(((abs(b - c) - 1) ** 2) / n_disc) if abs(b - c) >= 1 else 0.0
+    else:
+        stat = float(((abs(b - c) - 1) ** 2) / n_disc)
+        p_val = float(chi2.sf(stat, df=1))
+    return b, c, stat, p_val
+
+def two_proportion_z_test(p1, n1, p2, n2):
+    """
+    Prueba Z bilateral para dos proporciones independientes.
+    Útil para contrastar nuestra exactitud (p1, n1) contra la reportada en el paper (p2, n2).
+    """
+    p_pool = (p1 * n1 + p2 * n2) / (n1 + n2)
+    se = np.sqrt(p_pool * (1.0 - p_pool) * (1.0 / n1 + 1.0 / n2))
+    if se == 0.0:
+        return 0.0, 1.0
+    z_stat = float((p1 - p2) / se)
+    p_val = float(2.0 * norm.sf(abs(z_stat)))
+    return z_stat, p_val
 
 def setup_directories():
     base_dir = Path(__file__).resolve().parent.parent
@@ -146,8 +200,45 @@ def evaluate_modality(modality, split_dir, res_dir):
         roc_path = res_dir / f'roc_curve_{modality}.png'
         plt.savefig(str(roc_path), bbox_inches='tight', dpi=150)
         plt.close()
-        
-    return results
+
+    # 3. Pruebas de Significación Estadística
+    stat_records = []
+    n_test = len(y_test)
+    print(f"\n--- Significación Estadística: {modality.upper()} ---")
+
+    # 3a. McNemar entre nuestros modelos (pareados sobre el mismo X_test)
+    pairs = [('hybrid', 'svm'), ('hybrid', 'rf'), ('rf', 'svm')]
+    for m_a, m_b in pairs:
+        if m_a in preds_dict and m_b in preds_dict:
+            b, c, stat, p_val = mcnemar_test(y_test, preds_dict[m_a], preds_dict[m_b])
+            sig = format_sig(p_val)
+            print(f"  [McNemar] {m_a.upper():6s} vs {m_b.upper():6s} | b={b:4d}, c={c:4d} | chi2={stat:6.2f} | p={p_val:.4e} {sig}")
+            stat_records.append({
+                'modality': modality, 'test': 'McNemar',
+                'comparison': f'{m_a.upper()} vs {m_b.upper()}',
+                'n_test': n_test, 'stat': round(stat, 4),
+                'p_value': p_val, 'significance': sig.strip(),
+                'details': f'b={b}, c={c}'
+            })
+
+    # 3b. Prueba Z de dos proporciones contra Sonal et al. (2025)
+    if modality in PAPER_ACCURACY:
+        for m_name in ['svm', 'rf', 'hybrid']:
+            if m_name in results and m_name in PAPER_ACCURACY[modality]:
+                p_ours = results[m_name]['acc']
+                p_paper = PAPER_ACCURACY[modality][m_name]
+                z_stat, p_val = two_proportion_z_test(p_ours, n_test, p_paper, n_test)
+                sig = format_sig(p_val)
+                print(f"  [Z-Test ] {m_name.upper():6s} vs Paper  | {p_ours*100:5.2f}% vs {p_paper*100:5.2f}% | z={z_stat:+6.2f} | p={p_val:.4e} {sig}")
+                stat_records.append({
+                    'modality': modality, 'test': 'Z-Test vs Paper',
+                    'comparison': f'{m_name.upper()} (Ours vs Paper)',
+                    'n_test': n_test, 'stat': round(z_stat, 4),
+                    'p_value': p_val, 'significance': sig.strip(),
+                    'details': f'{p_ours*100:.2f}% vs {p_paper*100:.2f}%'
+                })
+
+    return results, stat_records
 
 def run():
     print("=================================================================")
@@ -157,11 +248,14 @@ def run():
     
     modalities = ['face', 'fingerprint', 'iris', 'multimodal']
     all_results = {}
+    all_stats = []
     
     for mod in modalities:
-        res = evaluate_modality(mod, split_dir, res_dir)
-        if res:
+        out = evaluate_modality(mod, split_dir, res_dir)
+        if out:
+            res, stat_recs = out
             all_results[mod] = res
+            all_stats.extend(stat_recs)
             
     if not all_results:
         print("\n[-] Error: No se encontraron modelos o datos de test. Ejecuta la Etapa 4 primero.")
@@ -183,6 +277,15 @@ def run():
                 print(f"{mod.upper():<14} | {m_name.upper():<12} | {r['acc']*100:8.2f}% | {r['prec']*100:8.2f}% | {r['rec']*100:8.2f}% | {r['f1']*100:8.2f}% | {auc_s:<6}")
         print("-" * 80)
     print(f"\n[+] Gráficos científicos guardados en la carpeta: {res_dir.resolve()}/")
+
+    if all_stats:
+        stats_csv = res_dir / 'statistical_tests.csv'
+        fieldnames = ['modality', 'test', 'comparison', 'n_test', 'stat', 'p_value', 'significance', 'details']
+        with open(stats_csv, 'w', newline='', encoding='utf-8') as f:
+            writer = csv.DictWriter(f, fieldnames=fieldnames)
+            writer.writeheader()
+            writer.writerows(all_stats)
+        print(f"[+] Pruebas de significación estadística guardadas en: {stats_csv}")
 
 if __name__ == "__main__":
     run()

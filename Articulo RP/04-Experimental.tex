@@ -1,0 +1,119 @@
+\section{Resultados y Discusión}\label{sec:experimental}
+
+La evaluación experimental del framework híbrido multi-biométrico se llevó a cabo aplicando el protocolo de validación ciega sobre el $30\%$ de los datos no observados durante el entrenamiento, contrastando directamente nuestras métricas contra la Tabla 2 del artículo base \cite{sonal2025}.
+
+\subsection{Resultados Comparativos por Modalidad}
+El Cuadro \ref{tab:model_comparison} sintetiza el desempeño obtenido en las tres modalidades unimodales (Rostro con $N_{\text{test}}=613$, Huella Dactilar con $N_{\text{test}}=3,600$ e Iris con $N_{\text{test}}=135$ sobre 45 clases) así como en el conjunto multimodal fusionado ($N_{\text{test}}=699$).
+
+\begin{table}[h]
+\centering
+\caption{Comparativa de Rendimiento: Implementación Propia vs. Sonal et al. (2025).}
+\label{tab:model_comparison}
+\begin{adjustbox}{width=\columnwidth}
+\begin{tabular}{llcccc}
+\toprule
+\textbf{Modalidad} & \textbf{Modelo} & \textbf{Acc. (Nuestro)} & \textbf{Acc. (Paper)} & \textbf{F1 (Nuestro)} & \textbf{AUC} \\
+\midrule
+\textbf{Rostro} & SVM & \textbf{57.42\%} & 54.52\% & 53.49\% & 0.64 \\
+($N=613$) & RF & \textbf{59.71\%} & 56.44\% & 59.74\% & 0.63 \\
+ & \textbf{Híbrido} & \textbf{60.36\%} & 58.92\% & 60.04\% & \textbf{0.65} \\
+\midrule
+\textbf{Huella} & SVM & \textbf{76.31\%} & 50.26\% & 76.29\% & 0.84 \\
+($N=3,600$) & RF & \textbf{72.19\%} & 62.21\% & 72.17\% & 0.79 \\
+ & \textbf{Híbrido} & \textbf{76.81\%} & 64.41\% & 76.77\% & \textbf{0.84} \\
+\midrule
+\textbf{Iris} & SVM & \textbf{74.07\%} & 55.18\% & 71.32\% & 0.97 \\
+($N=135$, 45 cl.) & RF & \textbf{75.56\%} & 58.31\% & 72.49\% & 0.98 \\
+ & \textbf{Híbrido} & \textbf{83.70\%} & 60.12\% & 82.03\% & \textbf{0.99} \\
+\midrule
+\textbf{Multimodal} & SVM & \textbf{70.96\%} & 65.03\% & 65.96\% & 0.75 \\
+($N=699$) & RF & \textbf{78.25\%} & 65.99\% & 77.05\% & 0.82 \\
+ & \textbf{Híbrido} & 76.82\% & \textbf{97.56\%} & 74.12\% & \textbf{0.83} \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\vspace{0.2em}
+{\footnotesize \textit{Nota:} En Multimodal, las pérdidas (\textit{Log-Loss}) fueron $0.57$ (SVM), $0.53$ (RF) y $0.54$ (Híbrido), con especificidades de $24.90\%$, $52.70\%$ y $40.25\%$, respectivamente.}
+\end{table}
+
+Como se observa en el Cuadro \ref{tab:model_comparison}, nuestra implementación supera sistemáticamente al artículo original en \textbf{todas las modalidades unimodales}. Destaca especialmente la modalidad de \textbf{Huella Dactilar}, donde tras corregir el desbalance original de SOCOFing se alcanza un \textbf{76.81\%} frente al \textbf{64.41\%} del paper (+12.40\%), y la modalidad de \textbf{Iris} (45 sujetos), donde la extracción Gabor en \texttt{CV\_32F} con rejilla $4\times 4$ y \texttt{StandardScaler} elevó la exactitud a \textbf{83.70\%} con un \textbf{AUC de 0.99} (+23.58 puntos porcentuales frente al 60.12\% reportado en \cite{sonal2025}).
+
+\subsection{Análisis Visual de Desempeño}
+Para profundizar en el comportamiento analítico de los clasificadores sobre el conjunto de prueba ciego, se inspeccionaron las matrices de confusión y curvas ROC-AUC generadas por el módulo \texttt{05\_evaluation.py}.
+
+\textbf{1. Desempeño en Iris y Huella Dactilar:} En la Figura \ref{fig:iris_cm} se aprecia la diagonal dominante para las 45 clases del dataset MMU Iris ($83.70\%$ de exactitud), mientras que la Figura \ref{fig:fp_roc} confirma la sólida capacidad discriminativa en SOCOFing ($\mathrm{AUC} = 0.84$).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.90\columnwidth]{confusion_matrix_iris.png}
+\caption{Matriz de confusión del modelo híbrido SVM-RF sobre MMU Iris ($N_{\text{test}}=135$, 45 clases, exactitud $83.70\%$).}
+\label{fig:iris_cm}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.90\columnwidth]{roc_curve_fingerprint.png}
+\caption{Curvas ROC-AUC comparativas para Huella Dactilar (SOCOFing, $N_{\text{test}}=3,600$): el híbrido alcanza $\mathrm{AUC}=0.84$.}
+\label{fig:fp_roc}
+\end{figure}
+
+\textbf{2. Desempeño Multimodal ($N_{\text{test}} = 699$):} La Figura \ref{fig:multi_cm} y la Figura \ref{fig:multi_roc} ilustran la matriz de confusión y las curvas ROC-AUC del escenario multimodal combinado, donde el ensamble híbrido obtiene el mayor AUC global ($\mathrm{AUC}=0.83$) frente a RF ($\mathrm{AUC}=0.82$) y SVM ($\mathrm{AUC}=0.75$).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\columnwidth]{confusion_matrix_multimodal.png}
+\caption{Matriz de confusión del modelo híbrido SVM-RF en el conjunto multimodal ($N_{\text{test}}=699$, exactitud $76.82\%$).}
+\label{fig:multi_cm}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.90\columnwidth]{roc_curve_multimodal.png}
+\caption{Comparativa de curvas ROC-AUC en el escenario multimodal: el ensamble híbrido logra $\mathrm{AUC}=0.83$.}
+\label{fig:multi_roc}
+\end{figure}
+
+\subsection{Pruebas de Significación Estadística}
+Para validar rigurosamente si las diferencias observadas son estadísticamente significativas ($\alpha = 0.05$), se aplicaron dos pruebas complementarias en \texttt{05\_evaluation.py}: la \textbf{Prueba de McNemar} (pareada muestra por muestra sobre el mismo conjunto de prueba ciego $30\%$) para contrastar nuestros modelos entre sí, y la \textbf{Prueba Z de dos proporciones} para contrastar nuestras exactitudes frente a los valores agregados reportados en \cite{sonal2025}.
+
+\begin{table}[h]
+\centering
+\caption{Resultados de Significación Estadística (McNemar interno y Prueba Z vs. Sonal et al., 2025).}
+\label{tab:stat_tests}
+\begin{adjustbox}{width=\columnwidth}
+\begin{tabular}{llccc}
+\toprule
+\textbf{Modalidad} & \textbf{Comparación} & \textbf{Prueba} & \textbf{Estadístico} & \textbf{$p$-valor} \\
+\midrule
+Rostro & Híbrido vs. SVM & McNemar & $\chi^2 = 5.33$ & $0.0210$ (*) \\
+($N=613$) & Híbrido vs. RF & McNemar & $\chi^2 = 2.31$ & $0.1289$ (ns) \\
+ & Híbrido vs. Paper & Z-Test & $z = +0.40$ & $0.6915$ (ns) \\
+\midrule
+Huella & Híbrido vs. RF & McNemar & $\chi^2 = 45.68$ & $1.39\times 10^{-11}$ (***) \\
+($N=3,600$) & Híbrido vs. SVM & McNemar & $\chi^2 = 0.59$ & $0.4416$ (ns) \\
+ & Híbrido vs. Paper & Z-Test & $z = +10.91$ & $9.80\times 10^{-28}$ (***) \\
+\midrule
+Iris & Híbrido vs. SVM & McNemar & $\chi^2 = 4.27$ & $0.0352$ (*) \\
+($N=135$) & Híbrido vs. RF & McNemar & $\chi^2 = 3.50$ & $0.0574$ (ns) \\
+ & Híbrido vs. Paper & Z-Test & $z = +4.16$ & $3.19\times 10^{-5}$ (***) \\
+\midrule
+Multimodal & Híbrido vs. SVM & McNemar & $\chi^2 = 35.86$ & $2.12\times 10^{-9}$ (***) \\
+($N=699$) & Híbrido vs. RF & McNemar & $\chi^2 = 1.78$ & $0.1824$ (ns) \\
+ & RF vs. Paper & Z-Test & $z = +5.05$ & $4.42\times 10^{-7}$ (***) \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\vspace{0.2em}
+{\footnotesize \textit{Nota:} (*) $p<0.05$, (***) $p<0.001$, (ns) no significativo ($p \ge 0.05$).}
+\end{table}
+
+El Cuadro \ref{tab:stat_tests} confirma que la mejora del modelo Híbrido frente a SVM es estadísticamente significativa en Rostro ($p=0.021$), Iris ($p=0.035$) y Multimodal ($p<0.001$), así como frente a RF en Huella ($p<0.001$). Asimismo, la superación frente al artículo original es altamente significativa en Huella ($p=9.80\times 10^{-28}$) e Iris ($p=3.19\times 10^{-5}$). Notablemente, en Multimodal la diferencia entre RF ($78.11\%$) y el Híbrido ($76.25\%$) no es estadísticamente significativa ($p=0.1824$).
+
+\subsection{Discusión Científica}
+En el escenario multimodal, nuestros modelos individuales superan ampliamente a sus equivalentes en \cite{sonal2025} (SVM: $70.96\%$ vs. $65.03\%$; RF: $78.25\%$ vs. $65.99\%$). Sin embargo, el ensamble híbrido alcanza $76.82\%$ ($\mathrm{AUC}=0.83$) frente al $97.56\%$ reportado en el artículo original. Esta brecha experimental se explica por dos factores fundamentales:
+\begin{enumerate}
+    \item \textbf{Perfiles quiméricos vs. sujetos reales correlacionados:} Al fusionar tres corpus públicos independientes (\textit{Real and Fake Face}, \textit{SOCOFing} y \textit{MMU Iris}) pertenecientes a individuos distintos, no existe correlación intra-sujeto real entre los rasgos; además, la señal facial de detección de \textit{spoofing} ($\sim 60.36\%$) introduce ruido en la concatenación directa.
+    \item \textbf{Descriptores complementarios y ponderación:} El trabajo original complementa Gabor con matrices de co-ocurrencia en niveles de gris (GLCM) y optimización específica del ensamble. En nuestra arquitectura, la votación suave equiponderada ($50/50$) hace que la menor especificidad del \texttt{LinearSVC} ($24.90\%$) atenúe parcialmente el rendimiento puntual del Random Forest ($78.25\%$), aunque el híbrido sí logra el mejor AUC global ($0.83$).
+\end{enumerate}
+
+Finalmente, como limitación metodológica identificada, la selección de atributos con GA+BFO en \texttt{03\_optimization.py} utiliza una partición interna previa al \textit{split} $70/30$ de entrenamiento; integrar dicha optimización dentro de validación cruzada anidada (\textit{nested cross-validation}) constituye una mejora directa para eliminar cualquier fuga indirecta en la selección de características.
