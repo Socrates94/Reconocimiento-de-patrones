@@ -1,5 +1,58 @@
 \section{Resultados}\label{sec:resultados}
 
+En la primera etapa del pipeline se completó el preprocesamiento de 115\,072 imágenes, que fueron normalizadas y guardadas para su procesamiento posterior. La Figura \ref{fig:preprocesamiento} muestra el registro de consola de esta ejecución; el total corresponde a los archivos procesados por la implementación.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\columnwidth]{Result_image_processing.png}
+\caption{Captura del progreso en consola durante el preprocesamiento de imágenes de la Etapa 1.}
+\label{fig:preprocesamiento}
+\end{figure}
+
+La extracción de características Gabor también finalizó correctamente: se generaron 115\,072 vectores, uno por cada imagen procesada. Cada vector contiene 408 dimensiones, correspondientes a las estadísticas calculadas a partir de las respuestas de los filtros. La Figura \ref{fig:extraccion_gabor} muestra el registro de la Etapa 2, incluida la configuración del banco de filtros y el avance del procesamiento.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\columnwidth]{Result_featrue_extraction.png}
+\caption{Registro de la Etapa 2: banco de 12 filtros Gabor, vectores de 408 dimensiones y avance de la extracción.}
+\label{fig:extraccion_gabor}
+\end{figure}
+
+La selección GA+BFO redujo los vectores iniciales de 408 características a 183 para rostro, 197 para huella y 209 para iris. La Tabla \ref{tab:optimizacion} resume las dimensiones retenidas y el tamaño de las muestras de cada modalidad. A partir de estas representaciones se generó el conjunto multimodal sintético con 2\,330 perfiles y 589 dimensiones fusionadas. Se asignaron 1\,527 perfiles a la clase genuina y 803 a la clase impostora/ataque. La Figura \ref{fig:optimizacion} muestra el registro de la selección y la construcción de este conjunto.
+
+\begin{table}[htbp]
+\centering
+\caption{Muestras y características retenidas tras la optimización GA+BFO. Para las modalidades individuales, se parte de 408 características; la última fila indica la dimensión de la fusión.}
+\label{tab:optimizacion}
+\small
+\begin{tabular}{lrr}
+\toprule
+Conjunto & Muestras & Características \\
+\midrule
+Rostro & 2\,041 & 183 \\
+Huella & 12\,000 & 197 \\
+Iris & 450 & 209 \\
+Multimodal sintético & 2\,330 & 589 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\columnwidth]{Result_optimization.png}
+\caption{Registro de la selección de características GA+BFO por modalidad y de la generación del conjunto multimodal sintético.}
+\label{fig:optimizacion}
+\end{figure}
+
+En la Etapa 4 se entrenaron SVM, Random Forest de 100 árboles e híbrido SVM-RF con votación suave para cada tarea, usando la partición 70/30 descrita en metodología. Los tamaños de entrenamiento y prueba ciega fueron, respectivamente: rostro, 1\,428/613; huella, 8\,400/3\,600; iris, 315/135; y conjunto multimodal, 1\,631/699. Los tres modelos de cada tarea se serializaron para su evaluación posterior. La Figura \ref{fig:entrenamiento} muestra el registro de entrenamiento y guardado.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\columnwidth]{Result_model.png}
+\caption{Registro de entrenamiento y serialización de los modelos SVM, Random Forest e híbrido para las cuatro tareas.}
+\label{fig:entrenamiento}
+\end{figure}
+
 La Tabla \ref{tab:resultados} resume las métricas obtenidas en las particiones disponibles. Precisión, recall y F1 corresponden a promedios ponderados; AUC y exactitud se expresan como valores en $[0,1]$. Los tamaños de prueba fueron 613 imágenes de rostro, 3\,600 de huella, 135 de iris y 699 perfiles multimodales.
 
 \begin{table*}[t]
@@ -32,7 +85,14 @@ Multimodal & SVM & 699 & 0.7096 & 0.7153 & 0.7096 & 0.6596 & 0.75 & 0.57 & 0.249
 \end{adjustbox}
 \end{table*}
 
-El ensamble obtuvo el mejor resultado entre los modelos evaluados en rostro, huella e iris, aunque sus exactitudes fueron diferentes entre tareas. En el conjunto multimodal sintético, el RF obtuvo la mayor exactitud (78.25\%), frente a 76.82\% del híbrido y 70.96\% de la SVM. El AUC del híbrido multimodal fue 0.83. La Figura \ref{fig:cm_multimodal} muestra su matriz de confusión, con filas de etiqueta real y columnas de predicción; la Figura \ref{fig:roc_multimodal} compara las curvas ROC de los tres modelos.
+El ensamble obtuvo el mejor resultado entre los modelos evaluados en rostro, huella e iris, aunque sus exactitudes fueron diferentes entre tareas. En el conjunto multimodal sintético, el RF obtuvo la mayor exactitud (78.25\%), frente a 76.82\% del híbrido y 70.96\% de la SVM.
+
+\subsection{Matrices de confusión y curvas ROC}
+Las matrices de confusión de las tareas binarias se presentan en la Figura \ref{fig:matrices_confusion}. En rostro (panel a), el híbrido clasificó correctamente 147 imágenes falsas y 223 reales; confundió 141 falsas con reales y 102 reales con falsas. Esto equivale a una especificidad de 51.04\% y muestra dificultades para rechazar imágenes falsas. En huella (panel b), clasificó correctamente 1\,308 huellas alteradas y 1\,457 genuinas, con 492 falsas aceptaciones y 343 falsos rechazos. La especificidad fue 72.67\%. En el conjunto multimodal (panel c), acertó 97 impostores y 440 perfiles genuinos, pero aceptó erróneamente 144 impostores; aunque la sensibilidad fue 96.07\%, la especificidad fue solo 40.25\%. Por tanto, en esta tarea el modelo detectó la mayoría de los perfiles genuinos, pero dejó pasar una proporción elevada de impostores.
+
+La matriz de iris corresponde a 45 clases y sus anotaciones se superponen, por lo que la imagen no permite leer con fiabilidad los errores de cada identidad y no se reproduce. La tabla de métricas informa una exactitud global de 83.70\% (113 de 135 ejemplos); no se extraen conclusiones por clase de la figura congestionada.
+
+La Figura \ref{fig:curvas_roc} compara la tasa de verdaderos positivos con la de falsos positivos en distintos umbrales. Para rostro, las AUC de SVM, RF e híbrido fueron 0.64, 0.63 y 0.65, respectivamente, lo que indica una capacidad de discriminación modesta y diferencias pequeñas entre modelos. Para huella, SVM e híbrido alcanzaron AUC de 0.84, por encima de 0.79 de RF. En la tarea multimodal, el híbrido obtuvo el AUC mayor (0.83), seguido por RF (0.82) y SVM (0.75). La ventaja de 0.01 frente a RF es reducida y no contradice que RF tenga mayor exactitud a su umbral de clasificación: el AUC resume el comportamiento a través de varios umbrales, mientras que la exactitud corresponde a una decisión puntual. No se incluye la imagen ROC de iris de la carpeta, pues solo muestra cinco clases aunque la tarea evaluada tiene 45; el AUC multiclase de la tabla se calcula como promedio uno-contra-el-resto.
 
 Para contrastar estos resultados con los de Sonal et al. \cite{sonal2025}, la Tabla \ref{tab:comparacion_modalidades} presenta las métricas de este trabajo junto a las de la Tabla 2 del artículo. Cada celda muestra primero el resultado de este proyecto y después el valor publicado. La comparación multimodal se amplía en la Tabla \ref{tab:comparacion_final}, que utiliza los resultados finales de 100 épocas reportados en el artículo.
 
@@ -86,18 +146,51 @@ Híbrido SVM-RF & 76.82 / 97.56 & 78.45 / 98.89 & 76.82 / 97.37 & 74.12 / 98.12 
 \end{adjustbox}
 \end{table*}
 
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=0.88\columnwidth]{confusion_matrix_multimodal.png}
-\caption{Matriz de confusión del ensamble para el conjunto multimodal ($N=699$; etiqueta 0: impostor, etiqueta 1: genuino).}
-\label{fig:cm_multimodal}
-\end{figure}
+\subsection{Pruebas estadísticas}
+La Tabla \ref{tab:pruebas_estadisticas} resume los resultados del archivo \texttt{Figuras/statistical\_tests.csv}; los valores $p$ exactos, estadísticos y, para McNemar, los conteos de pares discordantes $b$ y $c$ se conservan en dicho CSV. En McNemar, no se detectaron diferencias significativas entre los tres modelos para rostro. En huella, el híbrido difirió de RF y RF difirió de SVM ($p<0.001$), mientras que híbrido y SVM no mostraron diferencia significativa. En iris, el híbrido difirió de ambos modelos base ($p=0.0311$ frente a SVM y $p=0.0034$ frente a RF), pero no hubo diferencia entre SVM y RF. En multimodal, híbrido y SVM, así como RF y SVM, difirieron significativamente; la diferencia entre híbrido y RF no fue significativa. Estos contrastes son pareados sobre la misma partición de prueba y no se ajustaron por comparaciones múltiples.
 
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=0.94\columnwidth]{roc_curve_multimodal.png}
-\caption{Curvas ROC del conjunto multimodal: SVM (AUC 0.75), RF (0.82) e híbrido (0.83).}
-\label{fig:roc_multimodal}
-\end{figure}
+Las pruebas Z frente a las exactitudes de la Tabla 2 del artículo no fueron significativas para rostro. Para huella e iris, las tres comparaciones dieron valores $p$ nominalmente significativos; en multimodal fueron significativas las tres, con exactitud propia mayor que la publicada para SVM y RF, y menor para el híbrido. Sin embargo, estas pruebas son exploratorias: el programa supone independencia y asigna a la proporción publicada el mismo tamaño muestral de nuestra prueba, ya que no dispone del tamaño ni de las predicciones individuales del artículo. Por ello, sus valores $p$ no constituyen una comparación controlada ni evidencia concluyente de superioridad.
 
-\FloatBarrier
+\begin{center}
+\captionsetup{hypcap=false}
+\captionof{table}{Resumen de los contrastes del CSV (H: híbrido; ns: no significativo). Los valores $p$ no están ajustados por comparaciones múltiples.}
+\label{tab:pruebas_estadisticas}
+\scriptsize
+\begin{tabular}{p{0.22\columnwidth} p{0.63\columnwidth}}
+\toprule
+Tarea & Resumen de contrastes \\
+\midrule
+Rostro & McNemar: ns. Z: ns. \\
+Huella & McNemar: H--RF y RF--SVM; H--SVM ns. Z: las tres comparaciones significativas. \\
+Iris & McNemar: H--SVM y H--RF; SVM--RF ns. Z: las tres comparaciones significativas. \\
+Multimodal & McNemar: H--SVM y RF--SVM; H--RF ns. Z: las tres; SVM/RF propios mayores y H menor. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{center}
+\captionsetup{hypcap=false}
+\includegraphics[width=0.90\columnwidth]{Result_evaluation.png}
+\captionof{figure}{Registro de consola de la evaluación comparativa y las pruebas estadísticas.}
+\label{fig:evaluacion_consola}
+\end{center}
+
+\begin{figure*}[t]
+\centering
+\subfloat[Rostro]{\includegraphics[width=0.47\textwidth]{confusion_matrix_face.png}}\hfill
+\subfloat[Huella]{\includegraphics[width=0.47\textwidth]{confusion_matrix_fingerprint.png}}\par\smallskip
+\subfloat[Multimodal]{\includegraphics[width=0.47\textwidth]{confusion_matrix_multimodal.png}}
+\caption{Matrices de confusión del híbrido SVM-RF. En las tareas binarias, la clase 0 corresponde a falso, alterado o impostor, y la clase 1 a real o genuino.}
+\label{fig:matrices_confusion}
+\end{figure*}
+
+\begin{figure*}[t]
+\centering
+\subfloat[Rostro]{\includegraphics[width=0.47\textwidth]{roc_curve_face.png}}\hfill
+\subfloat[Huella]{\includegraphics[width=0.47\textwidth]{roc_curve_fingerprint.png}}\par\smallskip
+\subfloat[Multimodal]{\includegraphics[width=0.47\textwidth]{roc_curve_multimodal.png}}
+\caption{Curvas ROC comparativas para SVM, Random Forest e híbrido SVM-RF en las tres tareas binarias.}
+\label{fig:curvas_roc}
+\end{figure*}
+
+\clearpage
