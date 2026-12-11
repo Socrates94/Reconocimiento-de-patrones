@@ -203,17 +203,18 @@
 
 ## Diapositiva 10: Resultados — Iris
 
-**Contenido en pantalla:**
+**Comparación de exactitud con la Tabla 2 del artículo**
+(las diferencias son proyecto menos artículo, en puntos porcentuales):
 
-| Modelo | Exactitud | Precisión ponderada | F1 ponderado | AUC |
-| :-- | --: | --: | --: | --: |
-| SVM | 74.07 % | 75.70 % | 71.32 % | 0.97 |
-| RF | 75.56 % | 74.89 % | 72.49 % | 0.98 |
-| Híbrido SVM-RF | 83.70 % | 86.15 % | 82.03 % | 0.99 |
+| Modelo | Exactitud: proyecto | Exactitud: artículo | Diferencia | Precisión proyecto | F1 proyecto | AUC proyecto |
+| :-- | --: | --: | --: | --: | --: | --: |
+| SVM | 74.07 % | 55.18 % | +18.89 pp | 75.70 % | 71.32 % | 0.97 |
+| RF | 75.56 % | 58.31 % | +17.25 pp | 74.89 % | 72.49 % | 0.98 |
+| Híbrido SVM-RF | 83.70 % | 60.12 % | +23.58 pp | 86.15 % | 82.03 % | 0.99 |
 
-* 45 clases; 135 muestras de prueba.
-* El artículo reporta 60.12 % de exactitud para el híbrido en la Tabla 2; la diferencia es descriptiva, no una comparación controlada.
-* El AUC alto no basta para afirmar generalización: hay pocas muestras por clase y el log-loss del híbrido fue 2.04.
+* 45 clases; 135 muestras de prueba. Precisión y F1 son promedios ponderados; AUC es el promedio multiclase uno-contra-el-resto de nuestro experimento.
+* La comparación con el artículo se limita a exactitud, pues las métricas adicionales mostradas corresponden a nuestra evaluación.
+* Las diferencias son descriptivas, no una comparación controlada. El AUC alto no basta para afirmar generalización; hay pocas muestras por clase y el log-loss del híbrido fue 2.04.
 
 **Elemento visual sugerido:**
 
@@ -221,7 +222,7 @@
 
 **Notas del orador:**
 
-> "El híbrido alcanzó la mayor exactitud propia en iris. La lectura debe ser prudente: el test contiene 135 imágenes distribuidas en 45 clases, y la matriz anotada no permite interpretar visualmente los errores por identidad."
+> "El híbrido alcanzó 83.70% de exactitud frente al 60.12% que el artículo reporta para su híbrido en la Tabla 2, una diferencia descriptiva de 23.58 puntos porcentuales. SVM y Random Forest también presentan exactitudes propias mayores que las cifras de esa tabla. No es una comparación controlada y las otras métricas de la tabla son solo las de nuestro experimento. La lectura debe ser prudente: el test contiene 135 imágenes distribuidas en 45 clases."
 
 ---
 
@@ -249,7 +250,32 @@
 
 ---
 
-## Diapositiva 12: Qué revela la evaluación y cuáles son sus límites
+## Diapositiva 12: Comparaciones estadísticas entre modelos
+
+**Prueba de McNemar pareada** sobre las predicciones de cada par de modelos en la misma partición de prueba:
+
+| Tarea | Híbrido vs. SVM | Híbrido vs. RF | RF vs. SVM |
+| :-- | :-- | :-- | :-- |
+| Rostro | ns ($p=0.1923$) | ns ($p=0.7237$) | ns ($p=0.4033$) |
+| Huella | ns ($p=0.3551$) | **Significativa** ($p<0.001$) | **Significativa** ($p<0.001$) |
+| Iris | **Significativa** ($p=0.0311$) | **Significativa** ($p=0.0034$) | ns ($p=0.8676$) |
+| Multimodal | **Significativa** ($p<0.001$) | ns ($p=0.2821$) | **Significativa** ($p<0.001$) |
+
+* **Lectura principal:** en multimodal, el híbrido difiere de SVM, pero no se detectó diferencia significativa frente a RF.
+* **Alcance:** McNemar compara los desacuerdos de cada par sobre las mismas muestras; una diferencia significativa no indica por sí sola cuál modelo es mejor, por lo que debe leerse junto con las métricas.
+* Los valores $p$ son nominales y no tienen ajuste por comparaciones múltiples.
+
+**Elemento visual sugerido:**
+
+* Tabla tipo mapa de calor: verde para diferencia significativa y gris para “ns”; conservar los valores $p$ visibles y aclarar que no hay corrección por comparaciones múltiples.
+
+**Notas del orador:**
+
+> "No basta con comparar porcentajes de exactitud. McNemar toma en cuenta qué ejemplos clasificó correctamente cada modelo y cuáles fueron sus desacuerdos. En la fusión multimodal, aunque RF tiene mayor exactitud que el híbrido, la diferencia pareada no resultó significativa ($p=0.2821$). En cambio, el híbrido sí difirió de SVM. Son contrastes sobre esta partición y sin ajuste por comparaciones múltiples, así que no prueban generalización a otros datos."
+
+---
+
+## Diapositiva 13: Qué revela la evaluación y cuáles son sus límites
 
 **Contenido en pantalla:**
 
@@ -273,7 +299,7 @@
 
 ---
 
-## Diapositiva 13: Conclusiones y trabajo futuro
+## Diapositiva 14: Conclusiones y trabajo futuro
 
 **Conclusiones:**
 
